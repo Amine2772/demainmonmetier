@@ -481,6 +481,20 @@ export function DatabaseExplorer({ jobs, onSelectJob }: DatabaseExplorerProps) {
               </a>
             ))}
           </div>
+
+          <div className="obs-kofi-banner">
+            <div className="obs-kofi-banner__text">
+              <strong>DemainMonMétier</strong> est indépendant, gratuit et sans publicité intrusive.
+            </div>
+            <a
+              href="https://ko-fi.com/demainmonmetier"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="obs-kofi-banner__btn"
+            >
+              Offrir un café ☕
+            </a>
+          </div>
         </footer>
       </div>
     </section>

@@ -434,6 +434,14 @@ export function JobResultView({
             Sources officielles : INSEE Base Tous Salariés, DARES « Les Métiers en 2030 », France
             Travail BMO, OCDE &amp; FMI.
           </p>
+          <a
+            href="https://ko-fi.com/demainmonmetier"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="obs-kofi-inline"
+          >
+            Projet gratuit · Offrir un café ☕
+          </a>
         </aside>
 
         {/* Right Column — Main Visual Stage */}
