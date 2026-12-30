@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FRANCE_BENCHMARKS, OFFICIAL_SOURCES, SECTORS } from '../data';
 import type { EducationLevel, JobEntry, SectorId } from '../types/job';
+import type { LegalTab } from './LegalModal';
 
 interface DatabaseExplorerProps {
   jobs: JobEntry[];
   onSelectJob: (job: JobEntry) => void;
+  onOpenLegal?: (tab: LegalTab) => void;
 }
 
 type RiskFilter = 'all' | 'short-high' | 'long-high' | 'safe';
@@ -68,7 +70,7 @@ function useCountUpWhenVisible(target: number, active: boolean, duration = 680):
   return active ? value : prefersReducedMotion() ? target : 0;
 }
 
-export function DatabaseExplorer({ jobs, onSelectJob }: DatabaseExplorerProps) {
+export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExplorerProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -494,6 +496,37 @@ export function DatabaseExplorer({ jobs, onSelectJob }: DatabaseExplorerProps) {
             >
               Offrir un café ☕
             </a>
+          </div>
+
+          <div className="obs-legal-footer">
+            <span className="obs-legal-footer__copy">© 2026 DemainMonMétier</span>
+            {onOpenLegal && (
+              <nav className="obs-legal-footer__links" aria-label="Informations légales">
+                <button
+                  type="button"
+                  className="obs-legal-footer__link"
+                  onClick={() => onOpenLegal('mentions')}
+                >
+                  Mentions légales
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="obs-legal-footer__link"
+                  onClick={() => onOpenLegal('privacy')}
+                >
+                  Confidentialité (RGPD)
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="obs-legal-footer__link"
+                  onClick={() => onOpenLegal('disclaimer')}
+                >
+                  Affiliation &amp; Données
+                </button>
+              </nav>
+            )}
           </div>
         </footer>
       </div>

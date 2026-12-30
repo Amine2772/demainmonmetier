@@ -10,12 +10,14 @@ import { RankingsModal } from './components/RankingsModal';
 import { JobDetailModal } from './components/JobDetailModal';
 import { DatabaseExplorer } from './components/DatabaseExplorer';
 import { KofiTopBanner } from './components/KofiTopBanner';
+import { LegalModal, type LegalTab } from './components/LegalModal';
 
 export default function App() {
   const [activeJob, setActiveJob] = useState<JobEntry | null>(null);
   const [detailModalJob, setDetailModalJob] = useState<JobEntry | null>(null);
   const [rankingsMode, setRankingsMode] = useState<'risk' | 'safe' | null>(null);
   const [horizonOpen, setHorizonOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   const handleSelectJob = (job: JobEntry) => {
     setRankingsMode(null);
@@ -82,7 +84,7 @@ export default function App() {
         </div>
       )}
 
-      <DatabaseExplorer jobs={JOBS} onSelectJob={handleSelectJob} />
+      <DatabaseExplorer jobs={JOBS} onSelectJob={handleSelectJob} onOpenLegal={setLegalTab} />
 
       <Horizon2027Modal
         isOpen={horizonOpen}
@@ -103,6 +105,12 @@ export default function App() {
         onClose={() => setDetailModalJob(null)}
         allJobs={JOBS}
         onSelectJob={handleSelectJob}
+      />
+
+      <LegalModal
+        activeTab={legalTab}
+        onClose={() => setLegalTab(null)}
+        onChangeTab={setLegalTab}
       />
     </>
   );

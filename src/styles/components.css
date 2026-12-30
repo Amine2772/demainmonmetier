@@ -2340,3 +2340,110 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Legal Notices, RGPD Privacy & Affiliate Disclosure
+   ========================================================================== */
+.obs-legal-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(24, 24, 27, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: #71717A;
+}
+
+.obs-legal-footer__copy {
+  font-weight: 600;
+}
+
+.obs-legal-footer__links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.obs-legal-footer__link {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  font-weight: 600;
+  color: #52525B;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.obs-legal-footer__link:hover {
+  color: #1D4ED8;
+  text-decoration: underline;
+}
+
+.obs-legal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 28px 16px;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.1);
+}
+
+.obs-legal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.obs-legal-section h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #18181B;
+}
+
+.obs-legal-section p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #3F3F46;
+}
+
+.obs-legal-section p:last-child {
+  margin-bottom: 0;
+}
+
+.obs-legal-section a {
+  color: #1D4ED8;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.obs-legal-section code {
+  font-size: 0.82rem;
+  background: #EFE6D5;
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: #18181B;
+}
+
+.obs-legal-updated {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: #71717A;
+  font-style: italic;
+}
+
+@media (max-width: 680px) {
+  .obs-legal-tabs {
+    padding: 0 18px 14px;
+  }
+
+  .obs-legal-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
