@@ -1,0 +1,238 @@
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import type { JobEntry } from '../types/job';
+import { POPULAR_JOB_IDS, searchJobs } from '../data';
+
+interface HeroSearchProps {
+  jobs: JobEntry[];
+  onSelectJob: (job: JobEntry) => void;
+}
+
+function formatEuroCompact(value: number): string {
+  return `${new Intl.NumberFormat('fr-FR').format(Math.round(value))} €`;
+}
+
+function riskTone(score: number): 'is-high' | 'is-med' | 'is-low' {
+  if (score >= 55) return 'is-high';
+  if (score >= 28) return 'is-med';
+  return 'is-low';
+}
+
+export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
+  const [query, setQuery] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listboxId = useId();
+
+  const results = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+    return searchJobs(trimmed, 7);
+  }, [query]);
+
+  const popularJobs = useMemo(() => {
+    const byId = new Map(jobs.map((j) => [j.id, j]));
+    return POPULAR_JOB_IDS.map((id) => byId.get(id)).filter((j): j is JobEntry => Boolean(j));
+  }, [jobs]);
+
+  const firstRow = popularJobs.slice(0, 5);
+  const secondRow = popularJobs.slice(5);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+        setActiveIndex(-1);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectJob = (job: JobEntry) => {
+    setQuery(job.title);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    onSelectJob(job);
+  };
+
+  const handleAnalyzeSubmit = () => {
+    if (activeIndex >= 0 && results[activeIndex]) {
+      selectJob(results[activeIndex]);
+      return;
+    }
+    if (results.length > 0) {
+      selectJob(results[0]);
+      return;
+    }
+    if (query.trim().length > 0) {
+      setIsOpen(true);
+    } else {
+      inputRef.current?.focus();
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!isOpen && query.trim()) {
+        setIsOpen(true);
+        setActiveIndex(0);
+        return;
+      }
+      if (results.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % results.length);
+      }
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (results.length > 0) {
+        setActiveIndex((prev) => (prev <= 0 ? results.length - 1 : prev - 1));
+      }
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      handleAnalyzeSubmit();
+    } else if (event.key === 'Escape') {
+      setIsOpen(false);
+      setActiveIndex(-1);
+    }
+  };
+
+  const showDropdown = isOpen && query.trim().length > 0;
+
+  return (
+    <main className="hero-main" id="top">
+      <h1 className="hero-title">L&apos;IA va-t-elle prendre mon métier ?</h1>
+      <p className="hero-subtitle">
+        <span>Déjà 60 % des tâches de certains métiers exposées à l&apos;IA générative.</span>
+        <span>Et le vôtre en 2027 et 2035 ?</span>
+      </p>
+
+      <div className="sticker-anchor" ref={containerRef}>
+        <form
+          className="sticker-card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAnalyzeSubmit();
+          }}
+          role="search"
+          aria-label="Rechercher un métier en France"
+        >
+          <div className="sticker-header">
+            <span className="sticker-hello">BONJOUR</span>
+            <span className="sticker-sub">mon métier est</span>
+          </div>
+
+          <div className="sticker-input-box">
+            <label htmlFor="hero-job-search" className="sr-only">
+              Saisissez votre métier
+            </label>
+            <input
+              ref={inputRef}
+              id="hero-job-search"
+              type="text"
+              className="sticker-input"
+              placeholder="Ex : Développeur, Chauffeur, Infirmier..."
+              value={query}
+              autoComplete="off"
+              spellCheck={false}
+              role="combobox"
+              aria-expanded={showDropdown}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                showDropdown && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
+              }
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setIsOpen(true);
+                setActiveIndex(-1);
+              }}
+              onFocus={() => {
+                if (query.trim().length > 0) setIsOpen(true);
+              }}
+              onKeyDown={handleKeyDown}
+            />
+            <button type="submit" className="sticker-submit">
+              Analyser
+            </button>
+          </div>
+        </form>
+
+        {showDropdown && (
+          <ul id={listboxId} role="listbox" className="autocomplete-dropdown" aria-label="Suggestions de métiers">
+            {results.length === 0 ? (
+              <li className="autocomplete-empty">
+                Aucun métier trouvé pour « {query.trim()} ». Essayez : développeur, infirmier, plombier, comptable…
+              </li>
+            ) : (
+              results.map((job, idx) => (
+                <li
+                  key={job.id}
+                  id={`${listboxId}-opt-${idx}`}
+                  role="option"
+                  aria-selected={idx === activeIndex}
+                  className={`autocomplete-item ${idx === activeIndex ? 'is-active' : ''}`}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    selectJob(job);
+                  }}
+                >
+                  <div className="autocomplete-item-main">
+                    <div className="autocomplete-item-title">{job.title}</div>
+                    <div className="autocomplete-item-meta">
+                      {job.pcsCategory} · Code ROME {job.romeCode}
+                    </div>
+                  </div>
+                  <div className="autocomplete-item-stats">
+                    <span className="autocomplete-salary">{formatEuroCompact(job.salaryBrutAnnual)} brut/an</span>
+                    <span className={`autocomplete-risk ${riskTone(job.aiImpactShortTerm)}`}>
+                      {job.aiImpactShortTerm}% IA
+                    </span>
+                  </div>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
+
+      {popularJobs.length > 0 && (
+        <section className="popular-section" aria-label="Métiers les plus recherchés">
+          <div className="popular-label">Métiers les plus recherchés</div>
+          <div className="popular-rows">
+            <div className="popular-row">
+              {firstRow.map((job, idx) => (
+                <button
+                  key={job.id}
+                  type="button"
+                  className="popular-pill"
+                  style={{ animationDelay: `${0.4 + idx * 0.045}s` }}
+                  onClick={() => onSelectJob(job)}
+                >
+                  {job.title}
+                </button>
+              ))}
+            </div>
+            {secondRow.length > 0 && (
+              <div className="popular-row">
+                {secondRow.map((job, idx) => (
+                  <button
+                    key={job.id}
+                    type="button"
+                    className="popular-pill"
+                    style={{ animationDelay: `${0.62 + idx * 0.045}s` }}
+                    onClick={() => onSelectJob(job)}
+                  >
+                    {job.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
