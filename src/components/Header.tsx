@@ -1,3 +1,5 @@
+import { BrandLogo } from './BrandLogo';
+
 interface HeaderProps {
   onOpenRankings: (mode: 'risk' | 'safe') => void;
   onOpenHorizon2027: () => void;
@@ -14,7 +16,7 @@ export function Header({ onOpenRankings, onOpenHorizon2027 }: HeaderProps) {
   return (
     <header className="site-header">
       <a href="#top" className="brand-mark" aria-label="DemainMonMétier - Accueil">
-        <span className="brand-badge" aria-hidden="true">DM</span>
+        <BrandLogo size={32} className="brand-logo-svg" />
         <span>DemainMonMétier</span>
       </a>
 
