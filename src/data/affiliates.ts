@@ -16,6 +16,17 @@ export interface AffiliateOffer {
 const KOFI_GUIDE_URL = 'https://ko-fi.com/demainmonmetier/shop';
 
 /**
+ * Liens affiliés Awin — Wondershare Global Limited (ID 88453 · Publisher 3205765 · 30–50 %)
+ */
+const AWIN_WONDERSHARE = 'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765';
+const AWIN_WONDERSHARE_PDF =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fdocument.html';
+const AWIN_WONDERSHARE_VIDEO =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Fdigital-creativity';
+const AWIN_WONDERSHARE_DIAGRAM =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fgraphic.html';
+
+/**
  * ZONE UNIQUE À MODIFIER POUR VOS LIENS AFFILIÉS (Awin Publisher ID: 3205765)
  *
  * Programmes Awin en attente de validation (remplacer les URLs dès réception des e-mails) :
@@ -28,22 +39,19 @@ const KOFI_GUIDE_URL = 'https://ko-fi.com/demainmonmetier/shop';
  * - SeDomicilier FR (ID 24149) — Création d'entreprise (€10–€110)
  */
 const AFFILIATE_URLS = {
-  // Guide PDF vendu en direct sur Ko-fi Shop
   guideCap2027: KOFI_GUIDE_URL,
-  // Offre globale : bilan de compétences finançable CPF (en attente de validation CPF)
-  bilanCpf: 'https://www.moncompteformation.gouv.fr/',
-  // Liens par secteur (portails officiels en attendant la validation des partenaires formation/CPF)
+  formationIa: AWIN_WONDERSHARE,
   bySector: {
-    'tech-numerique': 'https://www.moncompteformation.gouv.fr/',
-    'finance-assurance': 'https://www.moncompteformation.gouv.fr/',
-    'juridique-admin-rh': 'https://www.moncompteformation.gouv.fr/',
-    'marketing-com-media': 'https://www.moncompteformation.gouv.fr/',
+    'tech-numerique': AWIN_WONDERSHARE_DIAGRAM,
+    'finance-assurance': AWIN_WONDERSHARE_PDF,
+    'juridique-admin-rh': AWIN_WONDERSHARE_PDF,
+    'marketing-com-media': AWIN_WONDERSHARE_VIDEO,
     'commerce-vente': 'https://www.moncompteformation.gouv.fr/',
     'sante-medical': 'https://www.francecompetences.fr/',
     'btp-artisanat': 'https://www.francecompetences.fr/',
     'industrie-energie': 'https://www.francecompetences.fr/',
     'transport-logistique': 'https://www.francetravail.fr/',
-    'enseignement-recherche': 'https://www.moncompteformation.gouv.fr/',
+    'enseignement-recherche': AWIN_WONDERSHARE_PDF,
     'hotellerie-restauration': 'https://www.francetravail.fr/',
     'agriculture-environnement': 'https://www.francecompetences.fr/',
     'services-personne': 'https://www.francecompetences.fr/',
@@ -52,20 +60,20 @@ const AFFILIATE_URLS = {
 
 const SECTOR_TRAINING_COPY: Record<SectorId, { title: string; description: string }> = {
   'tech-numerique': {
-    title: 'Monter en compétence tech & IA',
-    description: 'Certifications cloud, cybersécurité, data et IA générative éligibles CPF.',
+    title: 'Architecture & prototypage IA',
+    description: 'Créez vos schémas techniques, diagrammes et prototypes UI/UX plus vite avec l’IA.',
   },
   'finance-assurance': {
-    title: 'Se former à la finance augmentée par l’IA',
-    description: 'Parcours en analyse financière, contrôle de gestion et automatisation.',
+    title: 'PDFelement 11 IA : documents financiers',
+    description: 'Résumez, convertissez, signez et automatisez vos rapports PDF grâce à l’IA.',
   },
   'juridique-admin-rh': {
-    title: 'Se spécialiser en juridique, RH ou conformité',
-    description: 'Formations certifiantes pour rester indispensable sur les dossiers complexes.',
+    title: 'PDFelement 11 IA : contrats & dossiers',
+    description: 'Résumez, annotez, signez et automatisez vos documents PDF grâce à l’IA.',
   },
   'marketing-com-media': {
-    title: 'Maîtriser les outils IA créatifs et marketing',
-    description: 'Parcours pratiques en stratégie, création assistée et acquisition digitale.',
+    title: 'Filmora 14 IA : montage & création',
+    description: 'Accélérez vos vidéos et créations visuelles grâce aux outils IA intégrés.',
   },
   'commerce-vente': {
     title: 'Développer ses compétences commerciales',
@@ -88,8 +96,8 @@ const SECTOR_TRAINING_COPY: Record<SectorId, { title: string; description: strin
     description: 'Permis spécialisés, supply chain et pilotage de flux éligibles CPF.',
   },
   'enseignement-recherche': {
-    title: 'Former et transmettre avec l’IA',
-    description: 'Formations de formateur, ingénierie pédagogique et outils numériques.',
+    title: 'PDFelement 11 IA : cours & synthèses',
+    description: 'Résumez, convertissez et préparez vos supports pédagogiques PDF avec l’IA.',
   },
   'hotellerie-restauration': {
     title: 'Se former aux métiers de la restauration',
@@ -115,6 +123,58 @@ export const HORIZON_2027_AFFILIATE_OFFER: AffiliateOffer = {
   url: AFFILIATE_URLS.guideCap2027,
 };
 
+function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): AffiliateOffer {
+  if (
+    job.sector === 'juridique-admin-rh' ||
+    job.sector === 'finance-assurance' ||
+    job.sector === 'enseignement-recherche'
+  ) {
+    return {
+      id: 'formation-ia-pdf',
+      badge: 'Partenaire · PDF & IA',
+      title: `PDFelement 11 IA : ${shortTitle}`,
+      description:
+        'Résumez, convertissez, signez et automatisez vos documents PDF grâce à l’IA.',
+      ctaLabel: 'Découvrir PDFelement',
+      url: AWIN_WONDERSHARE_PDF,
+    };
+  }
+
+  if (job.sector === 'marketing-com-media') {
+    return {
+      id: 'formation-ia-video',
+      badge: 'Partenaire · Création IA',
+      title: `Filmora 14 IA : ${shortTitle}`,
+      description:
+        'Accélérez votre montage vidéo et vos créations visuelles grâce aux outils IA.',
+      ctaLabel: 'Découvrir Filmora',
+      url: AWIN_WONDERSHARE_VIDEO,
+    };
+  }
+
+  if (job.sector === 'tech-numerique') {
+    return {
+      id: 'formation-ia-diagram',
+      badge: 'Partenaire · Diagrammes IA',
+      title: `Architecture & prototypage : ${shortTitle}`,
+      description:
+        'Créez vos schémas techniques, diagrammes et prototypes UI/UX plus vite avec l’IA.',
+      ctaLabel: 'Découvrir les outils',
+      url: AWIN_WONDERSHARE_DIAGRAM,
+    };
+  }
+
+  return {
+    id: 'formation-ia-job',
+    badge: 'Partenaire · Outils IA',
+    title: `Outils IA & productivité : ${shortTitle}`,
+    description:
+      'Automatisez vos documents, vidéos et tâches répétitives (Wondershare IA, PDF, créa) pour gagner du temps.',
+    ctaLabel: 'Découvrir les outils',
+    url: AFFILIATE_URLS.formationIa,
+  };
+}
+
 /**
  * Retourne 2 offres contextuelles selon le niveau d'exposition IA du métier.
  */
@@ -128,31 +188,30 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
       {
         id: 'guide-cap-2027-exposed',
         badge: 'Guide PDF · 9 €',
-        title: `Guide Cap 2027 : protéger son salaire`,
+        title: 'Guide Cap 2027 : protéger son salaire',
         description:
           'Top 45 métiers protégés avec/sans Bac+3, plan d’action 90 jours et checklist financement CPF.',
         ctaLabel: 'Télécharger le guide',
         url: AFFILIATE_URLS.guideCap2027,
       },
-      {
-        id: 'bilan-competences-cpf',
-        badge: 'Officiel · CPF',
-        title: 'Faire un bilan de compétences CPF',
-        description:
-          'Identifiez en quelques séances une piste de pivot réaliste, plus sûre et bien payée.',
-        ctaLabel: 'Explorer mon CPF',
-        url: AFFILIATE_URLS.bilanCpf,
-      },
+      getTargetedWondershareOffer(job, shortTitle),
     ];
   }
 
   return [
     {
       id: `sector-training-${job.sector}`,
-      badge: 'Officiel · Formation',
+      badge:
+        job.sector === 'tech-numerique' ||
+        job.sector === 'finance-assurance' ||
+        job.sector === 'juridique-admin-rh' ||
+        job.sector === 'marketing-com-media' ||
+        job.sector === 'enseignement-recherche'
+          ? 'Partenaire · Outils IA'
+          : 'Officiel · Formation',
       title: sectorCopy.title,
       description: sectorCopy.description,
-      ctaLabel: 'Voir les parcours',
+      ctaLabel: 'Découvrir',
       url: AFFILIATE_URLS.bySector[job.sector],
     },
     {
