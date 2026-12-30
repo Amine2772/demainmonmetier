@@ -9,6 +9,7 @@ import { Horizon2027Modal } from './components/Horizon2027Modal';
 import { RankingsModal } from './components/RankingsModal';
 import { JobDetailModal } from './components/JobDetailModal';
 import { DatabaseExplorer } from './components/DatabaseExplorer';
+import { KofiTopBanner } from './components/KofiTopBanner';
 
 export default function App() {
   const [activeJob, setActiveJob] = useState<JobEntry | null>(null);
@@ -49,6 +50,7 @@ export default function App() {
 
   return (
     <>
+      <KofiTopBanner />
       {activeJob ? (
         <JobResultView
           job={activeJob}
