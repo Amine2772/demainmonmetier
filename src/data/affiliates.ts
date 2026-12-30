@@ -22,6 +22,12 @@ export interface AffiliateOffer {
  * - SeDomicilier FR (ID 24149) — Création d'entreprise (€10–€110)
  */
 const AWIN_WONDERSHARE = 'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765';
+const AWIN_WONDERSHARE_PDF =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fdocument.html';
+const AWIN_WONDERSHARE_VIDEO =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Fdigital-creativity';
+const AWIN_WONDERSHARE_DIAGRAM =
+  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fgraphic.html';
 
 const AFFILIATE_URLS = {
   // Offre globale : bilan de compétences finançable CPF (en attente de School Online / CPF)
@@ -30,18 +36,18 @@ const AFFILIATE_URLS = {
   formationIa: AWIN_WONDERSHARE,
   // Offre globale : reconversion / métiers porteurs 2027 (en attente de validation CPF)
   reconversion2027: 'https://www.francetravail.fr/',
-  // Liens par secteur
+  // Liens par secteur (deep links Wondershare ciblés par usage)
   bySector: {
-    'tech-numerique': AWIN_WONDERSHARE,
-    'finance-assurance': 'https://www.moncompteformation.gouv.fr/',
-    'juridique-admin-rh': AWIN_WONDERSHARE,
-    'marketing-com-media': AWIN_WONDERSHARE,
+    'tech-numerique': AWIN_WONDERSHARE_DIAGRAM,
+    'finance-assurance': AWIN_WONDERSHARE_PDF,
+    'juridique-admin-rh': AWIN_WONDERSHARE_PDF,
+    'marketing-com-media': AWIN_WONDERSHARE_VIDEO,
     'commerce-vente': 'https://www.moncompteformation.gouv.fr/',
     'sante-medical': 'https://www.francecompetences.fr/',
     'btp-artisanat': 'https://www.francecompetences.fr/',
     'industrie-energie': 'https://www.francecompetences.fr/',
     'transport-logistique': 'https://www.francetravail.fr/',
-    'enseignement-recherche': AWIN_WONDERSHARE,
+    'enseignement-recherche': AWIN_WONDERSHARE_PDF,
     'hotellerie-restauration': 'https://www.francetravail.fr/',
     'agriculture-environnement': 'https://www.francecompetences.fr/',
     'services-personne': 'https://www.francecompetences.fr/',
@@ -113,6 +119,58 @@ export const HORIZON_2027_AFFILIATE_OFFER: AffiliateOffer = {
   url: AFFILIATE_URLS.reconversion2027,
 };
 
+function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): AffiliateOffer {
+  if (
+    job.sector === 'juridique-admin-rh' ||
+    job.sector === 'finance-assurance' ||
+    job.sector === 'enseignement-recherche'
+  ) {
+    return {
+      id: 'formation-ia-pdf',
+      badge: 'Partenaire · PDF & IA',
+      title: `PDFelement 11 IA : ${shortTitle}`,
+      description:
+        'Résumez, convertissez, signez et automatisez vos documents PDF grâce à l’IA.',
+      ctaLabel: 'Découvrir PDFelement',
+      url: AWIN_WONDERSHARE_PDF,
+    };
+  }
+
+  if (job.sector === 'marketing-com-media') {
+    return {
+      id: 'formation-ia-video',
+      badge: 'Partenaire · Création IA',
+      title: `Filmora 14 IA : ${shortTitle}`,
+      description:
+        'Accélérez votre montage vidéo et vos créations visuelles grâce aux outils IA.',
+      ctaLabel: 'Découvrir Filmora',
+      url: AWIN_WONDERSHARE_VIDEO,
+    };
+  }
+
+  if (job.sector === 'tech-numerique') {
+    return {
+      id: 'formation-ia-diagram',
+      badge: 'Partenaire · Diagrammes IA',
+      title: `Architecture & prototypage : ${shortTitle}`,
+      description:
+        'Créez vos schémas techniques, diagrammes et prototypes UI/UX plus vite avec l’IA.',
+      ctaLabel: 'Découvrir les outils',
+      url: AWIN_WONDERSHARE_DIAGRAM,
+    };
+  }
+
+  return {
+    id: 'formation-ia-job',
+    badge: 'Partenaire · Outils IA',
+    title: `Outils IA & productivité : ${shortTitle}`,
+    description:
+      'Automatisez vos documents, vidéos et tâches répétitives (Wondershare IA, PDF, créa) pour gagner du temps.',
+    ctaLabel: 'Découvrir les outils',
+    url: AFFILIATE_URLS.formationIa,
+  };
+}
+
 /**
  * Retourne 2 offres contextuelles selon le niveau d'exposition IA du métier.
  */
@@ -123,15 +181,7 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
 
   if (isHighExposure) {
     return [
-      {
-        id: 'formation-ia-job',
-        badge: 'Partenaire · Outils IA',
-        title: `Outils IA & productivité : ${shortTitle}`,
-        description:
-          'Automatisez vos documents, vidéos et tâches répétitives (Wondershare IA, PDF, créa) pour gagner du temps.',
-        ctaLabel: 'Découvrir les outils',
-        url: AFFILIATE_URLS.formationIa,
-      },
+      getTargetedWondershareOffer(job, shortTitle),
       {
         id: 'bilan-competences-cpf',
         badge: 'Partenaire · Reconversion',
