@@ -10,7 +10,13 @@ export interface AffiliateOffer {
 }
 
 /**
- * ⚠️ ZONE UNIQUE À MODIFIER POUR VOS LIENS AFFILIÉS (Awin Publisher ID: 3205765)
+ * Boutique Ko-fi : Guide Cap 2027 (PDF · 9 €)
+ * Si vous avez un lien direct produit (ex. https://ko-fi.com/s/XXXX), remplacez-le ici.
+ */
+const KOFI_GUIDE_URL = 'https://ko-fi.com/demainmonmetier/shop';
+
+/**
+ * ZONE UNIQUE À MODIFIER POUR VOS LIENS AFFILIÉS (Awin Publisher ID: 3205765)
  *
  * Programmes Awin en attente de validation (remplacer les URLs dès réception des e-mails) :
  * - School Online University FR (ID 13995) — Formation / CPF & France Travail (10 %)
@@ -21,33 +27,23 @@ export interface AffiliateOffer {
  * - Fiverr Affiliates (ID 6288) — Freelance / CV & Services pro ($20–$150 CPA)
  * - SeDomicilier FR (ID 24149) — Création d'entreprise (€10–€110)
  */
-const AWIN_WONDERSHARE = 'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765';
-const AWIN_WONDERSHARE_PDF =
-  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fdocument.html';
-const AWIN_WONDERSHARE_VIDEO =
-  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Fdigital-creativity';
-const AWIN_WONDERSHARE_DIAGRAM =
-  'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765&ued=https%3A%2F%2Fwww.wondershare.com%2Fproducts-solutions%2Foffice-productivity%2Fgraphic.html';
-
 const AFFILIATE_URLS = {
-  // Offre globale : bilan de compétences finançable CPF (en attente de School Online / CPF)
+  // Guide PDF vendu en direct sur Ko-fi Shop
+  guideCap2027: KOFI_GUIDE_URL,
+  // Offre globale : bilan de compétences finançable CPF (en attente de validation CPF)
   bilanCpf: 'https://www.moncompteformation.gouv.fr/',
-  // Offre globale : outils IA & productivité (Wondershare Global Limited — APPROUVÉ, 30–50 %)
-  formationIa: AWIN_WONDERSHARE,
-  // Offre globale : reconversion / métiers porteurs 2027 (en attente de validation CPF)
-  reconversion2027: 'https://www.francetravail.fr/',
-  // Liens par secteur (deep links Wondershare ciblés par usage)
+  // Liens par secteur (portails officiels en attendant la validation des partenaires formation/CPF)
   bySector: {
-    'tech-numerique': AWIN_WONDERSHARE_DIAGRAM,
-    'finance-assurance': AWIN_WONDERSHARE_PDF,
-    'juridique-admin-rh': AWIN_WONDERSHARE_PDF,
-    'marketing-com-media': AWIN_WONDERSHARE_VIDEO,
+    'tech-numerique': 'https://www.moncompteformation.gouv.fr/',
+    'finance-assurance': 'https://www.moncompteformation.gouv.fr/',
+    'juridique-admin-rh': 'https://www.moncompteformation.gouv.fr/',
+    'marketing-com-media': 'https://www.moncompteformation.gouv.fr/',
     'commerce-vente': 'https://www.moncompteformation.gouv.fr/',
     'sante-medical': 'https://www.francecompetences.fr/',
     'btp-artisanat': 'https://www.francecompetences.fr/',
     'industrie-energie': 'https://www.francecompetences.fr/',
     'transport-logistique': 'https://www.francetravail.fr/',
-    'enseignement-recherche': AWIN_WONDERSHARE_PDF,
+    'enseignement-recherche': 'https://www.moncompteformation.gouv.fr/',
     'hotellerie-restauration': 'https://www.francetravail.fr/',
     'agriculture-environnement': 'https://www.francecompetences.fr/',
     'services-personne': 'https://www.francecompetences.fr/',
@@ -110,66 +106,14 @@ const SECTOR_TRAINING_COPY: Record<SectorId, { title: string; description: strin
 };
 
 export const HORIZON_2027_AFFILIATE_OFFER: AffiliateOffer = {
-  id: 'horizon-2027-cpf',
-  badge: 'Partenaire · CPF',
-  title: 'Comment se former à ces métiers qui recrutent ?',
+  id: 'horizon-2027-guide-pdf',
+  badge: 'Guide PDF · 9 €',
+  title: 'Télécharger le Guide Cap 2027 complet',
   description:
-    'Explorez les formations certifiantes et les dispositifs de reconversion finançables en France.',
-  ctaLabel: 'Voir les formations',
-  url: AFFILIATE_URLS.reconversion2027,
+    'Top 45 métiers protégés (avec ou sans Bac+3), salaires bruts/nets, plan 90 jours et checklist CPF.',
+  ctaLabel: 'Télécharger le guide',
+  url: AFFILIATE_URLS.guideCap2027,
 };
-
-function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): AffiliateOffer {
-  if (
-    job.sector === 'juridique-admin-rh' ||
-    job.sector === 'finance-assurance' ||
-    job.sector === 'enseignement-recherche'
-  ) {
-    return {
-      id: 'formation-ia-pdf',
-      badge: 'Partenaire · PDF & IA',
-      title: `PDFelement 11 IA : ${shortTitle}`,
-      description:
-        'Résumez, convertissez, signez et automatisez vos documents PDF grâce à l’IA.',
-      ctaLabel: 'Découvrir PDFelement',
-      url: AWIN_WONDERSHARE_PDF,
-    };
-  }
-
-  if (job.sector === 'marketing-com-media') {
-    return {
-      id: 'formation-ia-video',
-      badge: 'Partenaire · Création IA',
-      title: `Filmora 14 IA : ${shortTitle}`,
-      description:
-        'Accélérez votre montage vidéo et vos créations visuelles grâce aux outils IA.',
-      ctaLabel: 'Découvrir Filmora',
-      url: AWIN_WONDERSHARE_VIDEO,
-    };
-  }
-
-  if (job.sector === 'tech-numerique') {
-    return {
-      id: 'formation-ia-diagram',
-      badge: 'Partenaire · Diagrammes IA',
-      title: `Architecture & prototypage : ${shortTitle}`,
-      description:
-        'Créez vos schémas techniques, diagrammes et prototypes UI/UX plus vite avec l’IA.',
-      ctaLabel: 'Découvrir les outils',
-      url: AWIN_WONDERSHARE_DIAGRAM,
-    };
-  }
-
-  return {
-    id: 'formation-ia-job',
-    badge: 'Partenaire · Outils IA',
-    title: `Outils IA & productivité : ${shortTitle}`,
-    description:
-      'Automatisez vos documents, vidéos et tâches répétitives (Wondershare IA, PDF, créa) pour gagner du temps.',
-    ctaLabel: 'Découvrir les outils',
-    url: AFFILIATE_URLS.formationIa,
-  };
-}
 
 /**
  * Retourne 2 offres contextuelles selon le niveau d'exposition IA du métier.
@@ -181,10 +125,18 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
 
   if (isHighExposure) {
     return [
-      getTargetedWondershareOffer(job, shortTitle),
+      {
+        id: 'guide-cap-2027-exposed',
+        badge: 'Guide PDF · 9 €',
+        title: `Guide Cap 2027 : protéger son salaire`,
+        description:
+          'Top 45 métiers protégés avec/sans Bac+3, plan d’action 90 jours et checklist financement CPF.',
+        ctaLabel: 'Télécharger le guide',
+        url: AFFILIATE_URLS.guideCap2027,
+      },
       {
         id: 'bilan-competences-cpf',
-        badge: 'Partenaire · Reconversion',
+        badge: 'Officiel · CPF',
         title: 'Faire un bilan de compétences CPF',
         description:
           'Identifiez en quelques séances une piste de pivot réaliste, plus sûre et bien payée.',
@@ -197,19 +149,19 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
   return [
     {
       id: `sector-training-${job.sector}`,
-      badge: 'Partenaire · Formation',
+      badge: 'Officiel · Formation',
       title: sectorCopy.title,
       description: sectorCopy.description,
       ctaLabel: 'Voir les parcours',
       url: AFFILIATE_URLS.bySector[job.sector],
     },
     {
-      id: 'bilan-competences-evolution',
-      badge: 'Partenaire · CPF',
-      title: 'Évoluer ou préparer une reconversion',
-      description: `Comparez les passerelles finançables depuis ou vers ${shortTitle.toLowerCase()}.`,
-      ctaLabel: 'Explorer mon CPF',
-      url: AFFILIATE_URLS.bilanCpf,
+      id: 'guide-cap-2027-safe',
+      badge: 'Guide PDF · 9 €',
+      title: 'Guide Cap 2027 (Édition complète)',
+      description: `Comparez les passerelles et salaires bruts/nets pour évoluer depuis ou vers ${shortTitle.toLowerCase()}.`,
+      ctaLabel: 'Télécharger le guide',
+      url: AFFILIATE_URLS.guideCap2027,
     },
   ];
 }
