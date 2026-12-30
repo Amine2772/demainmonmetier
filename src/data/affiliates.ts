@@ -10,30 +10,38 @@ export interface AffiliateOffer {
 }
 
 /**
- * ⚠️ ZONE UNIQUE À MODIFIER POUR VOS LIENS AFFILIÉS
- * Remplacez simplement les URLs ci-dessous par vos vrais liens partenaires
- * (Awin, Effinity, Kwanko, OpenClassrooms, Studi, Chance, Orientaction, etc.).
- * Toutes les cartes du site se mettront à jour automatiquement.
+ * ⚠️ ZONE UNIQUE À MODIFIER POUR VOS LIENS AFFILIÉS (Awin Publisher ID: 3205765)
+ *
+ * Programmes Awin en attente de validation (remplacer les URLs dès réception des e-mails) :
+ * - School Online University FR (ID 13995) — Formation / CPF & France Travail (10 %)
+ * - GlobalExam FR (ID 25291) — Langues / Certifications pro (7 % min)
+ * - Omnes Education (ID 129475) — Enseignement supérieur / Formation
+ * - CreativIA Studio (ID 132523) — Formation IA (30 %)
+ * - Qonto FR (ID 12534) — Banque pro / Indépendants
+ * - Fiverr Affiliates (ID 6288) — Freelance / CV & Services pro ($20–$150 CPA)
+ * - SeDomicilier FR (ID 24149) — Création d'entreprise (€10–€110)
  */
+const AWIN_WONDERSHARE = 'https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3205765';
+
 const AFFILIATE_URLS = {
-  // Offre globale : bilan de compétences finançable CPF (souvent le meilleur CPL)
+  // Offre globale : bilan de compétences finançable CPF (en attente de School Online / CPF)
   bilanCpf: 'https://www.moncompteformation.gouv.fr/',
-  // Offre globale : formation courte à l'IA générative
-  formationIa: 'https://www.moncompteformation.gouv.fr/',
-  // Offre globale : reconversion / métiers porteurs 2027
+  // Offre globale : outils IA & productivité (Wondershare Global Limited — APPROUVÉ, 30–50 %)
+  formationIa: AWIN_WONDERSHARE,
+  // Offre globale : reconversion / métiers porteurs 2027 (en attente de validation CPF)
   reconversion2027: 'https://www.francetravail.fr/',
-  // Liens par secteur (remplacez chaque URL par votre partenaire dédié)
+  // Liens par secteur
   bySector: {
-    'tech-numerique': 'https://www.moncompteformation.gouv.fr/',
+    'tech-numerique': AWIN_WONDERSHARE,
     'finance-assurance': 'https://www.moncompteformation.gouv.fr/',
-    'juridique-admin-rh': 'https://www.moncompteformation.gouv.fr/',
-    'marketing-com-media': 'https://www.moncompteformation.gouv.fr/',
+    'juridique-admin-rh': AWIN_WONDERSHARE,
+    'marketing-com-media': AWIN_WONDERSHARE,
     'commerce-vente': 'https://www.moncompteformation.gouv.fr/',
     'sante-medical': 'https://www.francecompetences.fr/',
     'btp-artisanat': 'https://www.francecompetences.fr/',
     'industrie-energie': 'https://www.francecompetences.fr/',
     'transport-logistique': 'https://www.francetravail.fr/',
-    'enseignement-recherche': 'https://www.moncompteformation.gouv.fr/',
+    'enseignement-recherche': AWIN_WONDERSHARE,
     'hotellerie-restauration': 'https://www.francetravail.fr/',
     'agriculture-environnement': 'https://www.francecompetences.fr/',
     'services-personne': 'https://www.francecompetences.fr/',
@@ -117,11 +125,11 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
     return [
       {
         id: 'formation-ia-job',
-        badge: 'Partenaire · CPF',
-        title: `Se former à l'IA : ${shortTitle}`,
+        badge: 'Partenaire · Outils IA',
+        title: `Outils IA & productivité : ${shortTitle}`,
         description:
-          'Apprenez à automatiser vos tâches répétitives pour protéger et valoriser votre salaire.',
-        ctaLabel: 'Découvrir les formations',
+          'Automatisez vos documents, vidéos et tâches répétitives (Wondershare IA, PDF, créa) pour gagner du temps.',
+        ctaLabel: 'Découvrir les outils',
         url: AFFILIATE_URLS.formationIa,
       },
       {
