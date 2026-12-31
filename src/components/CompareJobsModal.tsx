@@ -14,7 +14,7 @@ export interface CompareJobsModalProps {
 
 const SHORTCUT_IDS = [
   'infirmier',
-  'electricien',
+  'electricien-batiment',
   'developpeur-logiciel',
   'avocat',
   'veterinaire',
@@ -230,7 +230,10 @@ export function CompareJobsModal({
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (searchResults.length > 0) {
+      if (!isDropdownOpen) {
+        setIsDropdownOpen(true);
+        setActiveIndex(Math.max(0, searchResults.length - 1));
+      } else if (searchResults.length > 0) {
         setActiveIndex(
           (prev) => (prev - 1 + searchResults.length) % searchResults.length
         );
@@ -331,7 +334,7 @@ export function CompareJobsModal({
                 id="cmp-job-search"
                 type="text"
                 className="cmp-search__input"
-                placeholder="Rechercher un métier B (ex. électricien, avocat)…"
+                placeholder="Rechercher un métier à comparer…"
                 value={searchQuery}
                 onFocus={() => setIsDropdownOpen(true)}
                 onChange={(e) => {
@@ -343,6 +346,11 @@ export function CompareJobsModal({
                 role="combobox"
                 aria-expanded={isDropdownOpen}
                 aria-controls="cmp-search-listbox"
+                aria-activedescendant={
+                  isDropdownOpen && searchResults[activeIndex]
+                    ? `cmp-option-${searchResults[activeIndex].id}`
+                    : undefined
+                }
                 aria-autocomplete="list"
                 autoComplete="off"
               />
@@ -373,7 +381,12 @@ export function CompareJobsModal({
                     </li>
                   ) : (
                     searchResults.map((job, idx) => (
-                      <li key={job.id} role="option" aria-selected={idx === activeIndex}>
+                      <li
+                        key={job.id}
+                        id={`cmp-option-${job.id}`}
+                        role="option"
+                        aria-selected={idx === activeIndex}
+                      >
                         <button
                           type="button"
                           className={`cmp-dropdown__item ${

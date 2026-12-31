@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://demainmonmetier.vercel.app/sitemap.xml

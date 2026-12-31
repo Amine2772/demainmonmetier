@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { FRANCE_BENCHMARKS } from '../data';
 import { HORIZON_2027_AFFILIATE_OFFER } from '../data/affiliates';
 import type { EducationLevel, JobEntry } from '../types/job';
 
@@ -12,7 +13,7 @@ interface Horizon2027ModalProps {
 const INITIAL_VISIBLE = 8;
 
 const formatEuro = (value: number) =>
-  `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value))} €`;
+  `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value))}\u00A0€`;
 
 const formatNumber = (value: number) =>
   new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value));
@@ -42,20 +43,13 @@ export function Horizon2027Modal({
     }
   }, [isOpen]);
 
-  const medianBrut = useMemo(() => {
-    if (jobs.length === 0) return 32000;
-    const sorted = [...jobs].map((j) => j.salaryBrutAnnual).sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-  }, [jobs]);
-
   const filteredJobs = useMemo(() => {
     const strict = jobs.filter(
       (j) =>
         j.educationLevel === education &&
         j.aiImpactShortTerm <= 15 &&
         j.aiImpactLongTerm <= 30 &&
-        j.salaryBrutAnnual >= medianBrut * 0.92
+        j.salaryBrutAnnual >= FRANCE_BENCHMARKS.medianSalaryBrutAnnual
     );
     const pool =
       strict.length >= 6
@@ -68,7 +62,7 @@ export function Horizon2027Modal({
       }
       return b.salaryBrutAnnual - a.salaryBrutAnnual;
     });
-  }, [jobs, education, medianBrut]);
+  }, [jobs, education]);
 
   const visibleJobs = showAll ? filteredJobs : filteredJobs.slice(0, INITIAL_VISIBLE);
   const remainingCount = Math.max(0, filteredJobs.length - INITIAL_VISIBLE);

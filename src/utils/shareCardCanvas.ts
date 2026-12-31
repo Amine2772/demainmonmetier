@@ -31,7 +31,7 @@ const FONT_DISPLAY = '"Plus Jakarta Sans", "Inter", system-ui, -apple-system, sa
 const FONT_BODY = '"Inter", system-ui, -apple-system, sans-serif';
 
 function getRiskMeta(pct: number): { color: string; softBg: string; label: string } {
-  if (pct >= 60) {
+  if (pct >= 55) {
     return {
       color: PALETTE.red,
       softBg: PALETTE.redSoft,
@@ -366,7 +366,7 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   ctx.stroke();
 
   // 4. Secteur + Titre métier + Code ROME
-  let cursorY = headerLineY + (isStory ? 54 : 30);
+  let cursorY = headerLineY + (isStory ? 54 : 28);
 
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -374,21 +374,22 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   ctx.font = `700 ${isStory ? 22 : 17}px ${FONT_BODY}`;
   ctx.fillText(sectorLabel.toUpperCase(), padX, cursorY);
 
-  cursorY += isStory ? 24 : 14;
+  cursorY += isStory ? 24 : 12;
   let titleSize = isStory ? 74 : 50;
   ctx.font = `800 ${titleSize}px ${FONT_DISPLAY}`;
   let titleLines = wrapText(ctx, job.title, innerW, 2);
-  if (titleLines.length > 1 && job.title.length > 32) {
-    titleSize = isStory ? 62 : 44;
+  if (titleLines.length > 1 && job.title.length > 26) {
+    titleSize = isStory ? 62 : 42;
     ctx.font = `800 ${titleSize}px ${FONT_DISPLAY}`;
     titleLines = wrapText(ctx, job.title, innerW, 2);
   }
+  const hasTwoLineTitle = titleLines.length > 1;
   const titleLineH = Math.round(titleSize * 1.12);
   ctx.fillStyle = PALETTE.ink;
   titleLines.forEach((line, idx) => {
     ctx.fillText(line, padX, cursorY + titleSize + idx * titleLineH);
   });
-  cursorY += titleLines.length * titleLineH + (isStory ? 28 : 16);
+  cursorY += titleLines.length * titleLineH + (isStory ? 28 : hasTwoLineTitle ? 12 : 16);
 
   // Badge Code ROME + Diplôme
   const romeLabel = `CODE ROME : ${job.romeCode}`;
@@ -409,10 +410,10 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   const diplomaText = truncateToWidth(ctx, job.diplomaLabel, innerW - romeW - 22);
   ctx.fillText(diplomaText, padX + romeW + 20, cursorY + romeH / 2 + 1);
 
-  cursorY += romeH + (isStory ? 46 : 26);
+  cursorY += romeH + (isStory ? 46 : hasTwoLineTitle ? 18 : 26);
 
   // 5. Carte centrale : Pourcentage principal + comparaison 2027 vs 2035
-  const heroCardH = isStory ? 530 : 284;
+  const heroCardH = isStory ? 530 : hasTwoLineTitle ? 256 : 284;
   drawRoundedRect(ctx, padX, cursorY, innerW, heroCardH, 18);
   ctx.fillStyle = PALETTE.surface;
   ctx.fill();
@@ -499,39 +500,40 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     // Carré : 2 colonnes (gros % à gauche, barres 2027 vs 2035 à droite)
     const leftW = Math.round(innerW * 0.44);
     const leftX = padX + 36;
+    const compactSq = hasTwoLineTitle;
 
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.inkMuted;
     ctx.font = `600 20px ${FONT_BODY}`;
-    ctx.fillText(`Impact IA (${isShort ? '2027' : '2035'})`, leftX, cursorY + 54);
+    ctx.fillText(`Impact IA (${isShort ? '2027' : '2035'})`, leftX, cursorY + (compactSq ? 46 : 54));
 
     const pctStr = `${Math.round(primaryPct)}`;
     ctx.fillStyle = risk.color;
-    ctx.font = `800 124px ${FONT_DISPLAY}`;
-    ctx.fillText(pctStr, leftX - 4, cursorY + 178);
+    ctx.font = `800 ${compactSq ? 112 : 124}px ${FONT_DISPLAY}`;
+    ctx.fillText(pctStr, leftX - 4, cursorY + (compactSq ? 158 : 178));
     const pctWidth = ctx.measureText(pctStr).width;
-    ctx.font = `700 58px ${FONT_DISPLAY}`;
-    ctx.fillText('\u202F%', leftX - 4 + pctWidth, cursorY + 156);
+    ctx.font = `700 ${compactSq ? 52 : 58}px ${FONT_DISPLAY}`;
+    ctx.fillText('\u202F%', leftX - 4 + pctWidth, cursorY + (compactSq ? 138 : 156));
 
     ctx.font = `700 18px ${FONT_BODY}`;
     const riskPillW = ctx.measureText(risk.label).width + 32;
     const riskPillH = 38;
-    drawRoundedRect(ctx, leftX, cursorY + 206, riskPillW, riskPillH, 19);
+    drawRoundedRect(ctx, leftX, cursorY + (compactSq ? 186 : 206), riskPillW, riskPillH, 19);
     ctx.fillStyle = risk.softBg;
     ctx.fill();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = risk.color;
-    ctx.fillText(risk.label, leftX + riskPillW / 2, cursorY + 206 + riskPillH / 2 + 1);
+    ctx.fillText(risk.label, leftX + riskPillW / 2, cursorY + (compactSq ? 186 : 206) + riskPillH / 2 + 1);
 
     // Séparateur vertical
     const divX = padX + leftW;
     ctx.strokeStyle = PALETTE.border;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(divX, cursorY + 34);
-    ctx.lineTo(divX, cursorY + heroCardH - 34);
+    ctx.moveTo(divX, cursorY + 30);
+    ctx.lineTo(divX, cursorY + heroCardH - 30);
     ctx.stroke();
 
     const rightX = divX + 36;
@@ -540,12 +542,12 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.inkSubtle;
     ctx.font = `700 16px ${FONT_BODY}`;
-    ctx.fillText('COMPARAISON 2027 VS 2035', rightX, cursorY + 54);
+    ctx.fillText('COMPARAISON 2027 VS 2035', rightX, cursorY + (compactSq ? 46 : 54));
 
     drawComparisonBar(
       ctx,
       rightX,
-      cursorY + 106,
+      cursorY + (compactSq ? 96 : 106),
       rightW,
       16,
       job.aiImpactShortTerm,
@@ -556,7 +558,7 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     drawComparisonBar(
       ctx,
       rightX,
-      cursorY + 194,
+      cursorY + (compactSq ? 178 : 194),
       rightW,
       16,
       job.aiImpactLongTerm,
@@ -566,12 +568,12 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     );
   }
 
-  cursorY += heroCardH + (isStory ? 34 : 22);
+  cursorY += heroCardH + (isStory ? 34 : hasTwoLineTitle ? 16 : 22);
 
   // 6. Bloc Salaires (Brut / Net)
   const salaryGap = 20;
   const salaryW = (innerW - salaryGap) / 2;
-  const salaryH = isStory ? 168 : 112;
+  const salaryH = isStory ? 168 : hasTwoLineTitle ? 102 : 112;
 
   const salaryItems = [
     {
@@ -599,18 +601,18 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = PALETTE.inkSubtle;
     ctx.font = `700 ${isStory ? 18 : 14}px ${FONT_BODY}`;
-    ctx.fillText(item.label, sx + (isStory ? 30 : 24), cursorY + (isStory ? 44 : 30));
+    ctx.fillText(item.label, sx + (isStory ? 30 : 24), cursorY + (isStory ? 44 : hasTwoLineTitle ? 26 : 30));
 
     ctx.fillStyle = PALETTE.ink;
     ctx.font = `800 ${isStory ? 48 : 34}px ${FONT_DISPLAY}`;
-    ctx.fillText(item.value, sx + (isStory ? 30 : 24), cursorY + (isStory ? 104 : 72));
+    ctx.fillText(item.value, sx + (isStory ? 30 : 24), cursorY + (isStory ? 104 : hasTwoLineTitle ? 64 : 72));
 
     ctx.fillStyle = PALETTE.inkMuted;
     ctx.font = `500 ${isStory ? 22 : 16}px ${FONT_BODY}`;
-    ctx.fillText(item.sub, sx + (isStory ? 30 : 24), cursorY + (isStory ? 140 : 96));
+    ctx.fillText(item.sub, sx + (isStory ? 30 : 24), cursorY + (isStory ? 140 : hasTwoLineTitle ? 88 : 96));
   });
 
-  cursorY += salaryH + (isStory ? 42 : 24);
+  cursorY += salaryH + (isStory ? 42 : hasTwoLineTitle ? 16 : 24);
 
   // 7. 2 points clés courts : Ce que l'IA fait déjà / Ce qui reste humain
   const riskText = job.tasksAtRisk[0] ?? 'Automatisation partielle des tâches répétitives et structurées.';
@@ -661,7 +663,7 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
     cursorY += insightItems.length * cardH + insightGap;
   } else {
     const cardW = (innerW - insightGap) / 2;
-    const cardH = 166;
+    const cardH = hasTwoLineTitle ? 152 : 166;
     insightItems.forEach((item, idx) => {
       const ix = padX + idx * (cardW + insightGap);
       drawRoundedRect(ctx, ix, cursorY, cardW, cardH, 14);
@@ -679,13 +681,13 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = item.accent;
       ctx.font = `800 19px ${FONT_DISPLAY}`;
-      ctx.fillText(item.heading, ix + 28, cursorY + 42);
+      ctx.fillText(item.heading, ix + 28, cursorY + (hasTwoLineTitle ? 36 : 42));
 
       ctx.fillStyle = PALETTE.ink;
       ctx.font = `500 20px ${FONT_BODY}`;
       const lines = wrapText(ctx, item.body, cardW - 50, 3);
       lines.forEach((line, lIdx) => {
-        ctx.fillText(line, ix + 28, cursorY + 78 + lIdx * 28);
+        ctx.fillText(line, ix + 28, cursorY + (hasTwoLineTitle ? 70 : 78) + lIdx * 26);
       });
     });
     cursorY += cardH;
@@ -718,11 +720,18 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
 }
 
 async function ensureFontsReady(): Promise<void> {
-  if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
+  if (typeof document !== 'undefined' && 'fonts' in document && document.fonts) {
     try {
+      const loadTasks: Array<Promise<unknown>> = [document.fonts.ready];
+      if (typeof document.fonts.load === 'function') {
+        loadTasks.push(
+          document.fonts.load('800 64px "Plus Jakarta Sans"'),
+          document.fonts.load('700 28px "Inter"')
+        );
+      }
       await Promise.race([
-        document.fonts.ready,
-        new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
+        Promise.allSettled(loadTasks),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
       ]);
     } catch {
       // Fall back silently to system fonts if Font Loading API fails

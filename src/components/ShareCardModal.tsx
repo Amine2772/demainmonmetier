@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JobEntry } from '../types/job';
 import {
   renderShareCardBlob,
-  renderShareCardDataUrl,
   type ShareCardFormat,
   type ShareCardHorizon,
 } from '../utils/shareCardCanvas';
@@ -64,6 +63,8 @@ export function ShareCardModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const copyTimerRef = useRef<number | null>(null);
   const statusTimerRef = useRef<number | null>(null);
+  const cachedBlobRef = useRef<{ key: string; blob: Blob } | null>(null);
+  const previewObjectUrlRef = useRef<string | null>(null);
 
   const [format, setFormat] = useState<ShareCardFormat>('story');
   const [horizon, setHorizon] = useState<ShareCardHorizon>(initialHorizon);
@@ -76,6 +77,14 @@ export function ShareCardModal({
 
   const shareUrl = `${SITE_ORIGIN}/metier/${job.id}`;
   const filename = `demainmonmetier-${job.id}-${format}.png`;
+  const renderKey = `${job.id}|${format}|${horizon}`;
+
+  const revokePreviewUrl = useCallback(() => {
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
+  }, []);
 
   const flashFeedback = useCallback((message: string) => {
     setFeedback(message);
@@ -87,8 +96,10 @@ export function ShareCardModal({
     return () => {
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+      revokePreviewUrl();
+      cachedBlobRef.current = null;
     };
-  }, []);
+  }, [revokePreviewUrl]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -101,10 +112,17 @@ export function ShareCardModal({
       if (!dialog.open) {
         dialog.showModal();
       }
-    } else if (dialog.open) {
-      dialog.close();
+    } else {
+      if (dialog.open) {
+        dialog.close();
+      }
+      revokePreviewUrl();
+      cachedBlobRef.current = null;
+      setPreviewUrl(null);
+      setRenderError(null);
+      setIsRendering(false);
     }
-  }, [isOpen, initialHorizon]);
+  }, [isOpen, initialHorizon, revokePreviewUrl]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -113,10 +131,14 @@ export function ShareCardModal({
     setIsRendering(true);
     setRenderError(null);
 
-    renderShareCardDataUrl(job, { format, horizon })
-      .then((dataUrl) => {
+    renderShareCardBlob(job, { format, horizon })
+      .then((blob) => {
         if (!cancelled) {
-          setPreviewUrl(dataUrl);
+          cachedBlobRef.current = { key: renderKey, blob };
+          revokePreviewUrl();
+          const objectUrl = URL.createObjectURL(blob);
+          previewObjectUrlRef.current = objectUrl;
+          setPreviewUrl(objectUrl);
           setIsRendering(false);
         }
       })
@@ -130,7 +152,16 @@ export function ShareCardModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, job, format, horizon]);
+  }, [isOpen, job, format, horizon, renderKey, revokePreviewUrl]);
+
+  const getCardBlob = useCallback(async (): Promise<Blob> => {
+    if (cachedBlobRef.current && cachedBlobRef.current.key === renderKey) {
+      return cachedBlobRef.current.blob;
+    }
+    const blob = await renderShareCardBlob(job, { format, horizon });
+    cachedBlobRef.current = { key: renderKey, blob };
+    return blob;
+  }, [job, format, horizon, renderKey]);
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
     if (e.target === dialogRef.current) {
@@ -152,7 +183,7 @@ export function ShareCardModal({
   const handleDownload = async () => {
     setIsBusyAction(true);
     try {
-      const blob = await renderShareCardBlob(job, { format, horizon });
+      const blob = await getCardBlob();
       triggerBlobDownload(blob, filename);
       flashFeedback('Image PNG téléchargée.');
     } catch {
@@ -165,7 +196,7 @@ export function ShareCardModal({
   const handleShare = async () => {
     setIsBusyAction(true);
     try {
-      const blob = await renderShareCardBlob(job, { format, horizon });
+      const blob = await getCardBlob();
       const file = new File([blob], filename, { type: 'image/png' });
       const yearLabel = horizon === 'short' ? '2027' : '2035';
       const pct = horizon === 'short' ? job.aiImpactShortTerm : job.aiImpactLongTerm;
@@ -223,7 +254,7 @@ export function ShareCardModal({
           <div className="sc-dialog__heading">
             <span className="sc-dialog__eyebrow">Générateur de carte PNG</span>
             <h2 id="share-card-title" className="sc-dialog__title">
-              Partager « {job.title} »
+              {`Partager «\u00A0${job.title}\u00A0»`}
             </h2>
           </div>
           <button type="button" className="sc-btn-close" onClick={onClose}>

@@ -448,6 +448,9 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
     initialized: false,
   });
 
+  const currentPctRef = useRef(0);
+  const renderOnceRef = useRef<(() => void) | null>(null);
+
   // Update target pct smoothly when switching horizon or job
   useEffect(() => {
     targetPctRef.current = pct;
@@ -465,13 +468,17 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
     } else {
       // Horizon toggle: smoothly animate from current displayed pct to new pct
       animRef.current = {
-        from: animRef.current.to,
+        from: currentPctRef.current,
         to: pct,
         startTime: now,
         duration: 1000,
         holdUntil: now,
         initialized: true,
       };
+    }
+    if (prefersReducedMotion()) {
+      currentPctRef.current = pct;
+      renderOnceRef.current?.();
     }
   }, [pct]);
 
@@ -505,11 +512,17 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglFailed(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -669,10 +682,30 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     ro?.observe(container);
 
+    // Precompute cached border pool indices per targetPct (avoids GC churn in RAF)
+    let cachedBorderPct = -1;
+    let cachedBorderIndices: number[] = [];
+    const getBorderIndices = (targetPct: number): number[] => {
+      if (cachedBorderPct === targetPct && cachedBorderIndices.length > 0) {
+        return cachedBorderIndices;
+      }
+      cachedBorderPct = targetPct;
+      const close: number[] = [];
+      for (let i = 0; i < bodyVoxels.length; i++) {
+        if (Math.abs(bodyVoxels[i].threshold - targetPct) <= 12) {
+          close.push(i);
+        }
+      }
+      cachedBorderIndices = close.length > 0 ? close : borderIndices;
+      return cachedBorderIndices;
+    };
+
     let rafId = 0;
+    let disposed = false;
     let lastTime = performance.now();
 
     const animate = (now: number) => {
+      if (disposed) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tSec = now * 0.001;
@@ -701,6 +734,7 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
           animatedPct = a.from + (a.to - a.from) * eased;
         }
       }
+      currentPctRef.current = animatedPct;
 
       // Subtle living motion on intact voxels
       const breathe = reduced ? 0 : Math.sin(tSec * 2.1) * 0.025;
@@ -771,13 +805,10 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
         p.age += dt;
         if (p.age >= p.life) {
           p.age = 0;
-          const pick =
-            bodyVoxels
-              .map((v, idx) => ({ idx, d: Math.abs(v.threshold - targetPctRef.current) }))
-              .filter((x) => x.d <= 12);
+          const pool = getBorderIndices(targetPctRef.current);
           const chosen =
-            pick.length > 0
-              ? bodyVoxels[pick[Math.floor(Math.random() * pick.length)].idx]
+            pool.length > 0
+              ? bodyVoxels[pool[Math.floor(Math.random() * pool.length)]]
               : bodyVoxels[p.originIdx];
           p.x = chosen.hx;
           p.y = chosen.hy;
@@ -813,18 +844,40 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
 
       renderer.render(scene, camera);
 
-      if (!reduced) {
+      if (!reduced && !document.hidden) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    renderOnceRef.current = () => {
+      if (!disposed) animate(performance.now());
+    };
+
+    const onVisibilityChange = () => {
+      if (reduced || disposed) return;
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!rafId) {
+        lastTime = performance.now();
         rafId = requestAnimationFrame(animate);
       }
     };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
+      renderOnceRef.current = null;
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       ro?.disconnect();
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
       sceneMesh.dispose();
       workerMesh.dispose();
       ambientMesh.dispose();
@@ -832,7 +885,15 @@ export function VoxelWorker3D({ pct, job }: VoxelWorker3DProps) {
       boxMat.dispose();
       floorGeo.dispose();
       floorMat.dispose();
+      hemi.dispose();
+      dirLight.shadow.dispose();
+      dirLight.dispose();
+      rimLight.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
     };
   }, [job]);
 

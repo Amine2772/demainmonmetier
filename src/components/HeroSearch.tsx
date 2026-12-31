@@ -102,10 +102,10 @@ export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
 
   return (
     <main className="hero-main" id="top">
-      <h1 className="hero-title">L&apos;IA va-t-elle prendre mon métier ?</h1>
+      <h1 className="hero-title">L&apos;IA va-t-elle prendre mon métier{'\u00A0'}?</h1>
       <p className="hero-subtitle">
         <span>Déjà 60 % des tâches de certains métiers exposées à l&apos;IA générative.</span>
-        <span>Et le vôtre en 2027 et 2035 ?</span>
+        <span>Et le vôtre en 2027 et 2035{'\u00A0'}?</span>
       </p>
 
       <div className="sticker-anchor" ref={containerRef}>

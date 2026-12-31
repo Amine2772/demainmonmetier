@@ -49,7 +49,19 @@ function normalize(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
+}
+
+function getOfferRel(url: string): string {
+  if (/(gouv\.fr|francetravail\.fr|francecompetences\.fr)/i.test(url)) {
+    return 'noopener noreferrer';
+  }
+  if (/(awin1\.com|ko-fi\.com)/i.test(url)) {
+    return 'sponsored noopener noreferrer';
+  }
+  return 'noopener noreferrer';
 }
 
 function prefersReducedMotion(): boolean {
@@ -406,7 +418,7 @@ export function JobDetailModal({
                     key={offer.id}
                     href={offer.url}
                     target="_blank"
-                    rel="sponsored noopener noreferrer"
+                    rel={getOfferRel(offer.url)}
                     className="obs-affiliate-card"
                   >
                     <span className="obs-affiliate-card__badge">{offer.badge}</span>

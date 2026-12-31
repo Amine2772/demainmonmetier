@@ -213,19 +213,31 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
                 </section>
 
                 <section className="obs-legal-section">
-                  <h3>2. Soutien volontaire (Ko-fi)</h3>
+                  <h3>2. Soutien volontaire &amp; boutique numérique (Ko-fi)</h3>
                   <p>
-                    L'utilisation de DemainMonMétier est intégralement gratuite. Les contributions
-                    via{' '}
+                    L'utilisation de DemainMonMétier est intégralement gratuite. Via{' '}
                     <a
                       href="https://ko-fi.com/demainmonmetier"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       Ko-fi
-                    </a>{' '}
-                    sont des dons volontaires destinés à soutenir l'hébergement, la maintenance et
-                    l'enrichissement du site.
+                    </a>
+                    , vous pouvez effectuer un don volontaire pour soutenir l'hébergement, la
+                    maintenance et l'enrichissement du site.
+                  </p>
+                  <p>
+                    Le site propose également la vente du produit numérique{' '}
+                    <strong>Guide Cap 2027 (PDF · 9&nbsp;€)</strong> via{' '}
+                    <a
+                      href="https://ko-fi.com/demainmonmetier/shop"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ko-fi Shop
+                    </a>
+                    . Le paiement, la facturation et la livraison du fichier PDF sont gérés par
+                    Ko-fi selon ses conditions applicables aux contenus numériques.
                   </p>
                 </section>
 

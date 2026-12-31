@@ -32,7 +32,19 @@ function normalize(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
+}
+
+function getOfferRel(url: string): string {
+  if (/(gouv\.fr|francetravail\.fr|francecompetences\.fr)/i.test(url)) {
+    return 'noopener noreferrer';
+  }
+  if (/(awin1\.com|ko-fi\.com)/i.test(url)) {
+    return 'sponsored noopener noreferrer';
+  }
+  return 'noopener noreferrer';
 }
 
 function prefersReducedMotion(): boolean {
@@ -200,6 +212,8 @@ export function JobResultView({
     setIsDropdownOpen(false);
     setActiveIndex(-1);
     setHorizon('short');
+    setShareOpen(false);
+    setCompareOpen(false);
   }, [job.id, job.title]);
 
   useEffect(() => {
@@ -227,11 +241,22 @@ export function JobResultView({
   const exposedSalaryBrut = Math.round((job.salaryBrutAnnual * activePct) / 100);
   const affiliateOffers = useMemo(() => getAffiliateOffersForJob(job), [job]);
 
-  // Pick 3 safer & well-paid jobs
+  // Pick 3 safer & well-paid jobs (strictly lower AI exposure, preferring higher salary)
   const saferJobs = useMemo(() => {
     const picked: JobEntry[] = [];
     const seen = new Set<string>([job.id]);
 
+    const addUnique = (candidates: JobEntry[]) => {
+      for (const c of candidates) {
+        if (picked.length >= 3) break;
+        if (!seen.has(c.id)) {
+          picked.push(c);
+          seen.add(c.id);
+        }
+      }
+    };
+
+    const matchedTransitions: JobEntry[] = [];
     for (const label of job.saferTransitions) {
       const targetNorm = normalize(label);
       const match =
@@ -247,38 +272,62 @@ export function JobResultView({
               targetNorm.includes(normalize(c.title)) ||
               c.aliases.some((a) => normalize(a) === targetNorm))
         );
-      if (match && picked.length < 3) {
-        picked.push(match);
-        seen.add(match.id);
+      if (match && match.aiImpactShortTerm < job.aiImpactShortTerm) {
+        matchedTransitions.push(match);
       }
     }
 
+    // Prioritize transitions that are both safer AND better paid
+    addUnique(
+      matchedTransitions
+        .filter((c) => c.salaryBrutAnnual >= job.salaryBrutAnnual)
+        .sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual)
+    );
+    // Then remaining strictly safer transitions
+    addUnique(
+      matchedTransitions
+        .filter((c) => c.salaryBrutAnnual < job.salaryBrutAnnual)
+        .sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual)
+    );
+
+    // Fallback: same sector, safer & better paid first
     if (picked.length < 3) {
-      const sameSector = allJobs
+      const sameSector = allJobs.filter(
+        (c) =>
+          !seen.has(c.id) &&
+          c.sector === job.sector &&
+          c.aiImpactShortTerm < job.aiImpactShortTerm
+      );
+      addUnique(
+        sameSector
+          .filter((c) => c.salaryBrutAnnual >= job.salaryBrutAnnual)
+          .sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual)
+      );
+      addUnique(sameSector.sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual));
+    }
+
+    // Global fallback: safer & better paid jobs
+    if (picked.length < 3) {
+      const globalSafeBetterPaid = allJobs
         .filter(
           (c) =>
             !seen.has(c.id) &&
-            c.sector === job.sector &&
-            c.aiImpactShortTerm < job.aiImpactShortTerm
+            c.aiImpactShortTerm < job.aiImpactShortTerm &&
+            c.salaryBrutAnnual >= job.salaryBrutAnnual
         )
-        .sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual);
-
-      for (const c of sameSector) {
-        if (picked.length >= 3) break;
-        picked.push(c);
-        seen.add(c.id);
-      }
+        .sort(
+          (a, b) =>
+            a.aiImpactShortTerm - b.aiImpactShortTerm ||
+            b.salaryBrutAnnual - a.salaryBrutAnnual
+        );
+      addUnique(globalSafeBetterPaid);
     }
 
     if (picked.length < 3) {
       const globalSafe = allJobs
         .filter((c) => !seen.has(c.id) && c.aiImpactShortTerm <= 20)
         .sort((a, b) => b.salaryBrutAnnual - a.salaryBrutAnnual);
-      for (const c of globalSafe) {
-        if (picked.length >= 3) break;
-        picked.push(c);
-        seen.add(c.id);
-      }
+      addUnique(globalSafe);
     }
 
     return picked.slice(0, 3);
@@ -484,6 +533,7 @@ export function JobResultView({
           {/* Verdict Line */}
           <div className="obs-result-verdict" key={`${job.id}-${horizon}`}>
             <h1 className="obs-result-verdict__title">
+              <span className="sr-only">{job.title} : {activePct} % </span>
               {horizon === 'short'
                 ? "de ce métier est déjà exposé à l'IA"
                 : "de ce métier sera exposé à l'IA d'ici 2035"}
@@ -549,7 +599,7 @@ export function JobResultView({
                   key={offer.id}
                   href={offer.url}
                   target="_blank"
-                  rel="sponsored noopener noreferrer"
+                  rel={getOfferRel(offer.url)}
                   className="obs-affiliate-card"
                 >
                   <span className="obs-affiliate-card__badge">{offer.badge}</span>

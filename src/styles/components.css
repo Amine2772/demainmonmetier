@@ -345,12 +345,13 @@
   color: #15803D;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .obs-horizon-row__salary-sub {
   font-size: 0.73rem;
   font-weight: 600;
-  color: #71717A;
+  color: #52525B;
   font-variant-numeric: tabular-nums;
 }
 
@@ -370,7 +371,7 @@
 
 .obs-horizon-row__meta {
   font-size: 0.76rem;
-  color: #71717A;
+  color: #52525B;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -428,7 +429,7 @@
 .obs-horizon-footer__note {
   margin: 0;
   font-size: 0.78rem;
-  color: #71717A;
+  color: #52525B;
 }
 
 /* Rankings Modal Rows
@@ -469,7 +470,7 @@
 .obs-rank-row__num {
   font-size: 0.85rem;
   font-weight: 800;
-  color: #71717A;
+  color: #52525B;
   font-variant-numeric: tabular-nums;
 }
 
@@ -488,7 +489,7 @@
 .obs-rank-row__sub {
   display: block;
   font-size: 0.76rem;
-  color: #71717A;
+  color: #52525B;
   margin-top: 2px;
 }
 
@@ -526,7 +527,7 @@
 .obs-meter-delta {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #71717A;
+  color: #52525B;
   font-variant-numeric: tabular-nums;
 }
 
@@ -930,7 +931,7 @@
   border-top: 1px solid rgba(24, 24, 27, 0.1);
   font-size: 0.78rem;
   line-height: 1.45;
-  color: #71717A;
+  color: #52525B;
 }
 
 /* Database Explorer Section
@@ -1051,7 +1052,7 @@
 .obs-kpi-card__sub {
   margin-top: 4px;
   font-size: 0.76rem;
-  color: #71717A;
+  color: #52525B;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1175,7 +1176,7 @@
   gap: 6px;
   margin-top: 2px;
   font-size: 0.74rem;
-  color: #71717A;
+  color: #52525B;
 }
 
 .obs-table__rome {
@@ -1317,7 +1318,7 @@
 .obs-source-card__year {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #71717A;
+  color: #52525B;
 }
 
 .obs-source-card__name {
@@ -1984,7 +1985,12 @@
     gap: 32px;
   }
 
+  .obs-result-stage {
+    order: 1;
+  }
+
   .obs-result-sidebar {
+    order: 2;
     max-width: 440px;
   }
 
@@ -1994,6 +2000,7 @@
 
   .obs-result-pct-wrap {
     justify-content: center;
+    margin-left: 0;
   }
 }
 
@@ -2045,7 +2052,7 @@
 .obs-affiliate-strip__disclosure {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #71717A;
+  color: #52525B;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -2479,7 +2486,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 0.8rem;
-  color: #71717A;
+  color: #52525B;
 }
 
 .obs-legal-footer__copy {
@@ -2558,7 +2565,7 @@
 .obs-legal-updated {
   margin: 6px 0 0;
   font-size: 0.78rem;
-  color: #71717A;
+  color: #52525B;
   font-style: italic;
 }
 
@@ -2571,4 +2578,41 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* Route not found notice (invalid /metier/:id) */
+.obs-route-notice {
+  position: relative;
+  z-index: 59;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 40px 8px 16px;
+  background: #FFFBEB;
+  border-bottom: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.obs-route-notice__close {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #92400E;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.obs-route-notice__close:hover {
+  background: rgba(146, 64, 14, 0.1);
 }

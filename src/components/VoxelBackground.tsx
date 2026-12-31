@@ -681,17 +681,20 @@ export function VoxelBackground() {
       if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
         pointerX = x;
         pointerY = y;
-      } else {
+        startLoop();
+      } else if (pointerX !== null || pointerY !== null) {
         pointerX = null;
         pointerY = null;
+        startLoop();
       }
-      startLoop();
     };
 
     const handleMouseLeave = () => {
-      pointerX = null;
-      pointerY = null;
-      startLoop();
+      if (pointerX !== null || pointerY !== null) {
+        pointerX = null;
+        pointerY = null;
+        startLoop();
+      }
     };
 
     const handleResize = () => {
@@ -703,14 +706,14 @@ export function VoxelBackground() {
     renderFrame(0);
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mouseleave', handleMouseLeave);
+    document.documentElement.addEventListener('mouseleave', handleMouseLeave);
     window.addEventListener('resize', handleResize);
 
     return () => {
       cancelAnimationFrame(rafId);
       isRunning = false;
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
+      document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('resize', handleResize);
     };
   }, []);
