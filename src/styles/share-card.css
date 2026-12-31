@@ -34,6 +34,57 @@
 .sc-dialog::backdrop {
   background: rgba(24, 24, 27, 0.56);
   backdrop-filter: blur(4px);
+  animation: sc-backdrop-in 200ms ease both;
+}
+
+.sc-dialog[open] {
+  animation: sc-dialog-spring 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sc-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sc-dialog-spring {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sc-card-pop {
+  from {
+    opacity: 0.45;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sc-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .sc-dialog *,
@@ -101,6 +152,11 @@
 .sc-btn-close:hover {
   background: var(--sc-stone);
   border-color: var(--sc-ink);
+  transform: translateY(-1px);
+}
+
+.sc-btn-close:active {
+  transform: scale(0.96);
 }
 
 .sc-btn-close:focus-visible,
@@ -139,6 +195,15 @@
   overflow: hidden;
   background: var(--sc-bg);
   box-shadow: 0 12px 28px -12px rgba(24, 24, 27, 0.24);
+  transition:
+    max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.sc-preview-frame:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 18px 36px -14px rgba(24, 24, 27, 0.3);
 }
 
 .sc-preview-frame--story {
@@ -156,7 +221,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transition: opacity 160ms ease;
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sc-card-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sc-preview-img--dim {
@@ -262,7 +328,17 @@
     background-color 140ms ease,
     border-color 140ms ease,
     color 140ms ease,
-    opacity 140ms ease;
+    opacity 140ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease;
+}
+
+.sc-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.sc-btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .sc-btn:disabled {
@@ -326,6 +402,23 @@
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--sc-emerald);
+  animation: sc-feedback-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-dialog[open],
+  .sc-dialog::backdrop,
+  .sc-preview-img,
+  .sc-feedback {
+    animation: none;
+  }
+
+  .sc-preview-frame,
+  .sc-btn,
+  .sc-btn-close,
+  .sc-segmented__btn {
+    transition: none;
+  }
 }
 
 /* Mobile <= 760px (garanti sans débordement à 390px) */

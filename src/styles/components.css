@@ -2113,6 +2113,15 @@
   gap: 5px;
 }
 
+.obs-affiliate-card__cta span {
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.obs-affiliate-card:hover .obs-affiliate-card__cta span {
+  transform: translateX(4px);
+}
+
 .obs-affiliate-footer {
   display: flex;
   align-items: center;
@@ -2326,6 +2335,15 @@
   transform: translateY(-1px);
 }
 
+.obs-kofi-top__cta span {
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.obs-kofi-top__cta:hover span {
+  transform: translateX(3px);
+}
+
 .obs-kofi-top__close {
   position: absolute;
   right: 10px;
@@ -2349,6 +2367,7 @@
 .obs-kofi-top__close:hover {
   background: rgba(24, 24, 27, 0.08);
   color: #18181B;
+  transform: translateY(-50%) rotate(90deg);
 }
 
 @media (max-width: 600px) {
@@ -2361,9 +2380,89 @@
   }
 }
 
+/* ==========================================================================
+   Polish Animations — Result View, Transitions & Micro-interactions
+   ========================================================================== */
+@keyframes obs-verdict-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.obs-result-sidebar {
+  animation: obs-fade-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.obs-result-horizon-bar {
+  animation: obs-fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.obs-result-hero-scene {
+  animation: obs-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.obs-result-verdict {
+  animation: obs-verdict-swap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.obs-result-col {
+  animation: obs-row-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.obs-result-columns > .obs-result-col:nth-child(1) {
+  animation-delay: 60ms;
+}
+
+.obs-result-columns > .obs-result-col:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.obs-result-columns > .obs-result-col:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.obs-affiliate-strip {
+  animation: obs-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.obs-result-dropdown {
+  animation: dropdownEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.obs-result-safer-row {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.obs-result-safer-row:hover {
+  transform: translateX(4px);
+}
+
+.obs-result-safer-row:active {
+  transform: scale(0.99);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .obs-kofi-top {
+  .obs-kofi-top,
+  .obs-result-sidebar,
+  .obs-result-horizon-bar,
+  .obs-result-hero-scene,
+  .obs-result-verdict,
+  .obs-result-col,
+  .obs-affiliate-strip,
+  .obs-result-dropdown {
     animation: none;
+  }
+
+  .obs-result-safer-row,
+  .obs-affiliate-card__cta span,
+  .obs-kofi-top__cta span,
+  .obs-kofi-top__close {
+    transition: none;
   }
 }
 

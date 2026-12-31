@@ -482,7 +482,7 @@ export function JobResultView({
           </div>
 
           {/* Verdict Line */}
-          <div className="obs-result-verdict">
+          <div className="obs-result-verdict" key={`${job.id}-${horizon}`}>
             <h1 className="obs-result-verdict__title">
               {horizon === 'short'
                 ? "de ce métier est déjà exposé à l'IA"
@@ -496,7 +496,7 @@ export function JobResultView({
           </div>
 
           {/* 3-column Breakdown */}
-          <div className="obs-result-columns">
+          <div className="obs-result-columns" key={job.id}>
             <div className="obs-result-col">
               <h2 className="obs-result-col__title">Ce que l'IA fait déjà</h2>
               <ul className="obs-result-col__list obs-result-col__list--strike">
@@ -538,7 +538,7 @@ export function JobResultView({
           </div>
 
           {/* Discreet Partner / CPF Affiliate Strip */}
-          <section className="obs-affiliate-strip" aria-label="Formations et reconversion">
+          <section className="obs-affiliate-strip" key={`aff-${job.id}`} aria-label="Formations et reconversion">
             <div className="obs-affiliate-strip__header">
               <span className="obs-affiliate-strip__label">Passer à l'action</span>
               <span className="obs-affiliate-strip__disclosure">Liens partenaires</span>
