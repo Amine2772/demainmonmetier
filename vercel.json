@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/metier/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

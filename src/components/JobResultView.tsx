@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { POPULAR_JOB_IDS, searchJobs } from '../data';
 import { getAffiliateOffersForJob } from '../data/affiliates';
 import type { JobEntry } from '../types/job';
-import { VoxelWorker3D } from './VoxelWorker3D';
+import { ShareCardModal } from './ShareCardModal';
+import { CompareJobsModal } from './CompareJobsModal';
+import '../styles/share-card.css';
+import '../styles/compare-modal.css';
+
+const VoxelWorker3D = lazy(() =>
+  import('./VoxelWorker3D').then((m) => ({ default: m.VoxelWorker3D }))
+);
 
 export interface JobResultViewProps {
   job: JobEntry;
@@ -184,7 +191,8 @@ export function JobResultView({
   const [query, setQuery] = useState(job.title);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -275,19 +283,6 @@ export function JobResultView({
 
     return picked.slice(0, 3);
   }, [job, allJobs]);
-
-  const handleShare = async () => {
-    const labelHorizon = horizon === 'short' ? '2026–2028' : '2030–2035';
-    const summary = `L'IA va-t-elle prendre mon métier ? ${job.title} : ${activePct} % exposé (${labelHorizon}) — Salaire moyen : ${formatEuro(job.salaryBrutAnnual)} brut / an (${formatEuro(job.salaryNetAnnual)} net / an). Observatoire IA · France`;
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    }
-  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isDropdownOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -423,9 +418,16 @@ export function JobResultView({
             <button
               type="button"
               className="obs-result-btn obs-result-btn--outline"
-              onClick={handleShare}
+              onClick={() => setShareOpen(true)}
             >
-              {copied ? 'Résultat copié ✓' : 'Partager mon résultat'}
+              Partager mon résultat
+            </button>
+            <button
+              type="button"
+              className="obs-result-btn obs-result-btn--outline"
+              onClick={() => setCompareOpen(true)}
+            >
+              Comparer avec un autre métier
             </button>
           </div>
 
@@ -473,7 +475,9 @@ export function JobResultView({
 
           {/* Big Centerpiece: Real Three.js 3D MagicaVoxel Worker + Giant 3D Voxel % */}
           <div className="obs-result-hero-scene">
-            <VoxelWorker3D pct={activePct} job={job} />
+            <Suspense fallback={<div className="obs-voxel-skeleton" aria-hidden="true" />}>
+              <VoxelWorker3D pct={activePct} job={job} />
+            </Suspense>
             <VoxelPercentCanvas value={activePct} />
           </div>
 
@@ -560,6 +564,21 @@ export function JobResultView({
           </section>
         </main>
       </div>
+
+      <ShareCardModal
+        job={job}
+        initialHorizon={horizon}
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
+
+      <CompareJobsModal
+        baseJob={job}
+        allJobs={allJobs}
+        isOpen={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        onSelectJob={onSelectJob}
+      />
     </section>
   );
 }

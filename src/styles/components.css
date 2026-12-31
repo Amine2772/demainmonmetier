@@ -1809,6 +1809,32 @@
   max-width: 100%;
 }
 
+.obs-voxel-skeleton {
+  width: 400px;
+  height: 310px;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #EFE6D5 25%, #F6EFE2 50%, #EFE6D5 75%);
+  background-size: 200% 100%;
+  animation: obs-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes obs-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obs-voxel-skeleton {
+    animation: none;
+  }
+}
+
 .obs-result-worker-3d:active {
   cursor: grabbing;
 }
