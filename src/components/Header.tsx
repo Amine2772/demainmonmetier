@@ -4,16 +4,19 @@ interface HeaderProps {
   onOpenRankings: (mode: 'risk' | 'safe') => void;
   onOpenHorizon2027: () => void;
   onOpenQuiz: () => void;
+  onOpenGame: () => void;
+  onOpenOrientation: () => void;
+  onOpenReconversion: () => void;
 }
 
-export function Header({ onOpenRankings, onOpenHorizon2027, onOpenQuiz }: HeaderProps) {
-  const handleScrollToDatabase = () => {
-    const el = document.getElementById('database-explorer');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
+export function Header({
+  onOpenRankings,
+  onOpenHorizon2027,
+  onOpenQuiz,
+  onOpenGame,
+  onOpenOrientation,
+  onOpenReconversion,
+}: HeaderProps) {
   return (
     <header className="site-header">
       <a href="#top" className="brand-mark" aria-label="DemainMonMétier - Accueil">
@@ -27,21 +30,35 @@ export function Header({ onOpenRankings, onOpenHorizon2027, onOpenQuiz }: Header
           className="nav-link"
           onClick={() => onOpenRankings('risk')}
         >
-          Métiers exposés
+          Exposés
         </button>
         <button
           type="button"
           className="nav-link"
           onClick={() => onOpenRankings('safe')}
         >
-          Métiers sûrs
+          Sûrs
         </button>
         <button
           type="button"
           className="nav-link"
-          onClick={handleScrollToDatabase}
+          onClick={onOpenOrientation}
         >
-          Base complète
+          Parcoursup
+        </button>
+        <button
+          type="button"
+          className="nav-link"
+          onClick={onOpenGame}
+        >
+          Jeu IA
+        </button>
+        <button
+          type="button"
+          className="nav-link"
+          onClick={onOpenReconversion}
+        >
+          Plan B
         </button>
         <button
           type="button"
@@ -55,7 +72,7 @@ export function Header({ onOpenRankings, onOpenHorizon2027, onOpenQuiz }: Header
           className="nav-cta"
           onClick={onOpenHorizon2027}
         >
-          Où aller en 2027
+          2027
         </button>
       </nav>
     </header>

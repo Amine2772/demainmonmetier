@@ -1712,9 +1712,9 @@
 
 .obs-result-nav__links {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .obs-result-nav__link {
@@ -2441,7 +2441,7 @@
 
   .obs-result-mobile-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 0 0 20px;
   }
@@ -2463,6 +2463,12 @@
   .obs-result-mobile-actions__btn--dark {
     background: #18181B;
     color: #FAF6EE;
+  }
+
+  .obs-result-mobile-actions__btn--planb {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #FFFFFF;
   }
 
   .obs-result-horizon-bar {
@@ -3227,6 +3233,86 @@
   transform: translateX(4px);
 }
 
+/* Hero Quick-Access 3-card Row (Game / Orientation / Plan B) */
+.hero-tools-section {
+  width: 100%;
+  max-width: 780px;
+  margin: 12px auto 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+.hero-tools-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hero-tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(24, 24, 27, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.94);
+  color: #18181B;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -12px rgba(24, 24, 27, 0.24);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease,
+    background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-tool-card:hover {
+  background: #FFFFFF;
+  border-color: #1D4ED8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -12px rgba(29, 78, 216, 0.36);
+}
+
+.hero-tool-card:active {
+  transform: scale(0.985);
+}
+
+.hero-tool-card:focus-visible {
+  outline: 2.5px solid #1D4ED8;
+  outline-offset: 2px;
+}
+
+.hero-tool-card__icon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.hero-tool-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hero-tool-card__title {
+  font-family: var(--font-display, inherit);
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #18181B;
+}
+
+.hero-tool-card__desc {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #52525B;
+}
+
 /* Hero Featured Duels section */
 .hero-duels-section {
   width: 100%;
@@ -3338,6 +3424,23 @@
 
 .hero-duel-chip__pct.is-low {
   color: #15803D;
+}
+
+/* Sidebar "Trouver mon Plan B" prominent button */
+.obs-result-btn--planb {
+  background: #1D4ED8;
+  color: #FFFFFF;
+  border: 1.5px solid #1D4ED8;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.obs-result-btn--planb:hover {
+  background: #1E40AF;
+  border-color: #1E40AF;
 }
 
 /* Sidebar "Faire le Quiz 30s (score perso)" button */
@@ -3488,6 +3591,16 @@
     gap: 8px;
   }
 
+  .hero-tools-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .hero-tool-card {
+    min-height: 52px;
+    padding: 10px 12px;
+  }
+
   .hero-duel-chip {
     padding: 10px 12px;
   }
@@ -3501,12 +3614,14 @@
   .nav-quiz-btn,
   .hero-quiz-cta,
   .hero-quiz-cta__arrow,
+  .hero-tool-card,
   .hero-duel-chip {
     transition: none;
   }
 
   .nav-quiz-btn:hover,
   .hero-quiz-cta:hover,
+  .hero-tool-card:hover,
   .hero-duel-chip:hover,
   .hero-quiz-cta:hover .hero-quiz-cta__arrow {
     transform: none;

@@ -2,8 +2,16 @@ import { track } from '@vercel/analytics';
 
 const MAX_STRING_LENGTH = 200;
 
+export type AnalyticsEventName =
+  | 'game_started'
+  | 'game_completed'
+  | 'orientation_opened'
+  | 'reconversion_opened'
+  | 'bmo_region_selected'
+  | (string & {});
+
 export function trackEvent(
-  name: string,
+  name: AnalyticsEventName,
   props?: Record<string, string | number | boolean>
 ): void {
   try {

@@ -15,6 +15,9 @@ const ShareCardModal = lazy(() =>
 const CompareJobsModal = lazy(() =>
   import('./CompareJobsModal').then((m) => ({ default: m.CompareJobsModal }))
 );
+const FranceBmoMap = lazy(() =>
+  import('./FranceBmoMap').then((m) => ({ default: m.FranceBmoMap }))
+);
 
 export interface JobResultViewProps {
   job: JobEntry;
@@ -28,6 +31,9 @@ export interface JobResultViewProps {
   initialCompareJob?: JobEntry | null;
   onClearInitialCompare?: () => void;
   onOpenQuiz: () => void;
+  onOpenGame: () => void;
+  onOpenOrientation: () => void;
+  onOpenReconversion: (job?: JobEntry | null) => void;
 }
 
 const formatEuro = (value: number) =>
@@ -73,6 +79,9 @@ export function JobResultView({
   initialCompareJob = null,
   onClearInitialCompare,
   onOpenQuiz,
+  onOpenGame,
+  onOpenOrientation,
+  onOpenReconversion,
 }: JobResultViewProps) {
   const hasInitialCompare = Boolean(initialCompareJob && initialCompareJob.id !== job.id);
   const [horizon, setHorizon] = useState<'short' | 'long'>('short');
@@ -240,13 +249,6 @@ export function JobResultView({
     return picked.slice(0, 3);
   }, [job, allJobs, lookupIndex]);
 
-  const handleScrollToDatabase = () => {
-    const el = document.getElementById('database-explorer');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
   const handleJumpToSwitcher = () => {
     searchBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => {
@@ -304,23 +306,29 @@ export function JobResultView({
 
         <nav className="obs-result-nav__links" aria-label="Navigation principale">
           <button type="button" className="obs-result-nav__link" onClick={onOpenRisk}>
-            Métiers exposés
+            Exposés
           </button>
           <button type="button" className="obs-result-nav__link" onClick={onOpenSafe}>
-            Métiers sûrs
+            Sûrs
+          </button>
+          <button type="button" className="obs-result-nav__link" onClick={onOpenOrientation}>
+            Parcoursup
+          </button>
+          <button type="button" className="obs-result-nav__link" onClick={onOpenGame}>
+            Jeu IA
           </button>
           <button
             type="button"
             className="obs-result-nav__link"
-            onClick={handleScrollToDatabase}
+            onClick={() => onOpenReconversion(job)}
           >
-            Base complète
+            Plan B
           </button>
           <button type="button" className="obs-result-nav__quiz" onClick={onOpenQuiz}>
             Quiz 30s
           </button>
           <button type="button" className="obs-result-nav__cta" onClick={onOpen2027}>
-            Où aller en 2027
+            2027
           </button>
         </nav>
       </header>
@@ -445,6 +453,13 @@ export function JobResultView({
               onClick={() => setCompareOpen(true)}
             >
               Comparer avec un autre métier
+            </button>
+            <button
+              type="button"
+              className="obs-result-btn obs-result-btn--planb"
+              onClick={() => onOpenReconversion(job)}
+            >
+              <span aria-hidden="true">🧭</span> Trouver mon Plan B
             </button>
             <button
               type="button"
@@ -586,7 +601,7 @@ export function JobResultView({
             </div>
           </div>
 
-          {/* Compact 3-button action bar for Tablet & Mobile (<= 1080px) */}
+          {/* Compact 4-button action bar for Tablet & Mobile (<= 1080px) */}
           <div className="obs-result-mobile-actions" role="group" aria-label="Actions rapides">
             <button
               type="button"
@@ -594,6 +609,13 @@ export function JobResultView({
               onClick={() => onOpenFullReport(job)}
             >
               Rapport
+            </button>
+            <button
+              type="button"
+              className="obs-result-mobile-actions__btn obs-result-mobile-actions__btn--planb"
+              onClick={() => onOpenReconversion(job)}
+            >
+              Trouver mon Plan B
             </button>
             <button
               type="button"
@@ -663,6 +685,10 @@ export function JobResultView({
             }}
             onSelectJob={onSelectJob}
           />
+
+          <Suspense fallback={null}>
+            <FranceBmoMap job={job} />
+          </Suspense>
 
           {/* Discreet Partner / CPF Affiliate Strip */}
           <section

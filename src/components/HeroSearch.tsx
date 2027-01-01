@@ -9,6 +9,9 @@ interface HeroSearchProps {
   onSelectJob: (job: JobEntry) => void;
   onOpenQuiz: () => void;
   onOpenDuel: (jobA: JobEntry, jobB: JobEntry) => void;
+  onOpenGame: () => void;
+  onOpenOrientation: () => void;
+  onOpenReconversion: () => void;
 }
 
 function formatEuroCompact(value: number): string {
@@ -21,7 +24,15 @@ function riskTone(score: number): 'is-high' | 'is-med' | 'is-low' {
   return 'is-low';
 }
 
-export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSearchProps) {
+export function HeroSearch({
+  jobs,
+  onSelectJob,
+  onOpenQuiz,
+  onOpenDuel,
+  onOpenGame,
+  onOpenOrientation,
+  onOpenReconversion,
+}: HeroSearchProps) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -230,6 +241,32 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
         <span>Pas sûr de votre score ? Faire le Quiz IA 30 secondes</span>
         <span className="hero-quiz-cta__arrow" aria-hidden="true">→</span>
       </button>
+
+      <section className="hero-tools-section" aria-label="Outils interactifs DemainMonMétier">
+        <div className="hero-tools-grid">
+          <button type="button" className="hero-tool-card" onClick={onOpenGame}>
+            <span className="hero-tool-card__icon" aria-hidden="true">🎮</span>
+            <span className="hero-tool-card__body">
+              <span className="hero-tool-card__title">Plus ou Moins (IA &amp; Salaires)</span>
+              <span className="hero-tool-card__desc">« 10 manches, score &amp; Story »</span>
+            </span>
+          </button>
+          <button type="button" className="hero-tool-card" onClick={onOpenOrientation}>
+            <span className="hero-tool-card__icon" aria-hidden="true">🎓</span>
+            <span className="hero-tool-card__body">
+              <span className="hero-tool-card__title">Parcoursup / Orientation 2027</span>
+              <span className="hero-tool-card__desc">« Top filières par diplôme »</span>
+            </span>
+          </button>
+          <button type="button" className="hero-tool-card" onClick={onOpenReconversion}>
+            <span className="hero-tool-card__icon" aria-hidden="true">🧭</span>
+            <span className="hero-tool-card__body">
+              <span className="hero-tool-card__title">Simulateur Plan B</span>
+              <span className="hero-tool-card__desc">« Reconversion &lt; 25{'\u00A0'}% IA »</span>
+            </span>
+          </button>
+        </div>
+      </section>
 
       {popularJobs.length > 0 && (
         <section className="popular-section" aria-label="Métiers les plus recherchés">

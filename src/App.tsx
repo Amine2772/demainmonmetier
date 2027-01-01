@@ -25,6 +25,15 @@ const LegalModal = lazy(() =>
 const AiQuizModal = lazy(() =>
   import('./components/AiQuizModal').then((m) => ({ default: m.AiQuizModal }))
 );
+const HigherLowerModal = lazy(() =>
+  import('./components/HigherLowerModal').then((m) => ({ default: m.HigherLowerModal }))
+);
+const OrientationModal = lazy(() =>
+  import('./components/OrientationModal').then((m) => ({ default: m.OrientationModal }))
+);
+const ReconversionModal = lazy(() =>
+  import('./components/ReconversionModal').then((m) => ({ default: m.ReconversionModal }))
+);
 
 const SITE_ORIGIN = 'https://demainmonmetier.vercel.app';
 const DEFAULT_DOCUMENT_TITLE = "L'IA va-t-elle prendre mon métier ? | DemainMonMétier";
@@ -108,26 +117,56 @@ function getRouteJobState(): {
   notFoundKind: NotFoundKind;
   compareJob: JobEntry | null;
   shouldOpenQuiz: boolean;
+  shouldOpenGame: boolean;
+  shouldOpenOrientation: boolean;
+  shouldOpenReconversion: boolean;
+  reconversionInitialJob: JobEntry | null;
 } {
   const params = new URLSearchParams(window.location.search);
   const pathname = window.location.pathname;
+  const hash = window.location.hash.toLowerCase();
   const pathMatch = pathname.match(/^\/metier\/([^/]+)\/?$/);
   const isHomePath = pathname === '/' || pathname === '' || pathname === '/index.html';
-  const shouldOpenQuiz =
-    params.get('quiz') === '1' || window.location.hash.toLowerCase() === '#quiz';
+
+  const shouldOpenQuiz = params.get('quiz') === '1' || hash === '#quiz';
+  const shouldOpenGame = !shouldOpenQuiz && (params.get('jeu') === '1' || hash === '#jeu');
+  const shouldOpenOrientation =
+    !shouldOpenQuiz &&
+    !shouldOpenGame &&
+    (params.get('orientation') === '1' || hash === '#orientation');
+  const rawReconversion = params.get('reconversion');
+  const shouldOpenReconversion =
+    !shouldOpenQuiz &&
+    !shouldOpenGame &&
+    !shouldOpenOrientation &&
+    (Boolean(rawReconversion) || hash === '#reconversion');
+
+  let reconversionInitialJob: JobEntry | null = null;
+  if (shouldOpenReconversion && rawReconversion && rawReconversion !== '1') {
+    const decodedReconvId = decodeRouteParam(rawReconversion);
+    reconversionInitialJob = JOBS.find((j) => j.id === decodedReconvId) ?? null;
+  }
+
+  const modalState = {
+    shouldOpenQuiz,
+    shouldOpenGame,
+    shouldOpenOrientation,
+    shouldOpenReconversion,
+    reconversionInitialJob,
+  };
 
   if (!isHomePath && !pathMatch) {
     return {
       job: null,
       notFoundKind: pathname.startsWith('/metier/') ? 'job' : 'route',
       compareJob: null,
-      shouldOpenQuiz,
+      ...modalState,
     };
   }
 
   const rawId = pathMatch ? pathMatch[1] : params.get('metier');
   if (!rawId) {
-    return { job: null, notFoundKind: null, compareJob: null, shouldOpenQuiz };
+    return { job: null, notFoundKind: null, compareJob: null, ...modalState };
   }
 
   const decodedId = decodeRouteParam(rawId);
@@ -147,8 +186,26 @@ function getRouteJobState(): {
     job: found,
     notFoundKind: found ? null : 'job',
     compareJob,
-    shouldOpenQuiz,
+    ...modalState,
   };
+}
+
+function getFallbackModalTarget(route: {
+  shouldOpenQuiz: boolean;
+  shouldOpenGame: boolean;
+  shouldOpenOrientation: boolean;
+  shouldOpenReconversion: boolean;
+  reconversionInitialJob: JobEntry | null;
+}): string {
+  if (route.shouldOpenQuiz) return '/?quiz=1';
+  if (route.shouldOpenGame) return '/?jeu=1';
+  if (route.shouldOpenOrientation) return '/?orientation=1';
+  if (route.shouldOpenReconversion) {
+    return route.reconversionInitialJob
+      ? `/?reconversion=${encodeURIComponent(route.reconversionInitialJob.id)}`
+      : '/?reconversion=1';
+  }
+  return '/';
 }
 
 function setMetaContent(selector: string, content: string) {
@@ -163,6 +220,16 @@ export default function App() {
     initialRoute.compareJob
   );
   const [quizOpen, setQuizOpen] = useState<boolean>(initialRoute.shouldOpenQuiz);
+  const [gameOpen, setGameOpen] = useState<boolean>(initialRoute.shouldOpenGame);
+  const [orientationOpen, setOrientationOpen] = useState<boolean>(
+    initialRoute.shouldOpenOrientation
+  );
+  const [reconversionOpen, setReconversionOpen] = useState<boolean>(
+    initialRoute.shouldOpenReconversion
+  );
+  const [reconversionInitialJob, setReconversionInitialJob] = useState<JobEntry | null>(
+    initialRoute.reconversionInitialJob
+  );
   const [notFoundKind, setNotFoundKind] = useState<NotFoundKind>(initialRoute.notFoundKind);
   const [detailModalJob, setDetailModalJob] = useState<JobEntry | null>(null);
   const [rankingsMode, setRankingsMode] = useState<'risk' | 'safe' | null>(null);
@@ -170,6 +237,9 @@ export default function App() {
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   const quizOpenRef = useRef(quizOpen);
+  const gameOpenRef = useRef(gameOpen);
+  const orientationOpenRef = useRef(orientationOpen);
+  const reconversionOpenRef = useRef(reconversionOpen);
   const initialJobIdRef = useRef<string | null>(initialRoute.job?.id ?? null);
   const hasNavigatedRef = useRef(false);
 
@@ -178,17 +248,48 @@ export default function App() {
   }, [quizOpen]);
 
   useEffect(() => {
+    gameOpenRef.current = gameOpen;
+  }, [gameOpen]);
+
+  useEffect(() => {
+    orientationOpenRef.current = orientationOpen;
+  }, [orientationOpen]);
+
+  useEffect(() => {
+    reconversionOpenRef.current = reconversionOpen;
+  }, [reconversionOpen]);
+
+  useEffect(() => {
     if (initialRoute.notFoundKind) {
-      const target = initialRoute.shouldOpenQuiz ? '/?quiz=1' : '/';
-      window.history.replaceState({}, '', target);
+      window.history.replaceState({}, '', getFallbackModalTarget(initialRoute));
     }
-  }, [initialRoute.notFoundKind, initialRoute.shouldOpenQuiz]);
+  }, [initialRoute]);
 
   useEffect(() => {
     if (initialRoute.shouldOpenQuiz) {
       trackEvent('quiz_started', { source: 'url' });
     }
-  }, [initialRoute.shouldOpenQuiz]);
+    if (initialRoute.shouldOpenGame) {
+      trackEvent('game_started', { source: 'url' });
+    }
+    if (initialRoute.shouldOpenOrientation) {
+      trackEvent('orientation_opened', { source: 'url' });
+    }
+    if (initialRoute.shouldOpenReconversion) {
+      trackEvent('reconversion_opened', {
+        source: 'url',
+        ...(initialRoute.reconversionInitialJob
+          ? { jobId: initialRoute.reconversionInitialJob.id }
+          : {}),
+      });
+    }
+  }, [
+    initialRoute.shouldOpenQuiz,
+    initialRoute.shouldOpenGame,
+    initialRoute.shouldOpenOrientation,
+    initialRoute.shouldOpenReconversion,
+    initialRoute.reconversionInitialJob,
+  ]);
 
   useEffect(() => {
     if (!notFoundKind) return;
@@ -206,15 +307,33 @@ export default function App() {
       if (next.shouldOpenQuiz && !quizOpenRef.current) {
         trackEvent('quiz_started', { source: 'url' });
       }
+      if (next.shouldOpenGame && !gameOpenRef.current) {
+        trackEvent('game_started', { source: 'url' });
+      }
+      if (next.shouldOpenOrientation && !orientationOpenRef.current) {
+        trackEvent('orientation_opened', { source: 'url' });
+      }
+      if (next.shouldOpenReconversion && !reconversionOpenRef.current) {
+        trackEvent('reconversion_opened', {
+          source: 'url',
+          ...(next.reconversionInitialJob ? { jobId: next.reconversionInitialJob.id } : {}),
+        });
+      }
       quizOpenRef.current = next.shouldOpenQuiz;
+      gameOpenRef.current = next.shouldOpenGame;
+      orientationOpenRef.current = next.shouldOpenOrientation;
+      reconversionOpenRef.current = next.shouldOpenReconversion;
       setQuizOpen(next.shouldOpenQuiz);
+      setGameOpen(next.shouldOpenGame);
+      setOrientationOpen(next.shouldOpenOrientation);
+      setReconversionOpen(next.shouldOpenReconversion);
+      setReconversionInitialJob(next.reconversionInitialJob);
 
       if (next.notFoundKind) {
         setActiveJob(null);
         setInitialCompareJob(null);
         setNotFoundKind(next.notFoundKind);
-        const target = next.shouldOpenQuiz ? '/?quiz=1' : '/';
-        window.history.replaceState({}, '', target);
+        window.history.replaceState({}, '', getFallbackModalTarget(next));
       } else {
         setNotFoundKind(null);
         setActiveJob(next.job);
@@ -271,13 +390,40 @@ export default function App() {
     }
   }, [activeJob]);
 
-  const handleSelectJob = (job: JobEntry) => {
+  const closeAllModals = () => {
     setRankingsMode(null);
     setHorizonOpen(false);
     setDetailModalJob(null);
     setLegalTab(null);
     setQuizOpen(false);
     quizOpenRef.current = false;
+    setGameOpen(false);
+    gameOpenRef.current = false;
+    setOrientationOpen(false);
+    orientationOpenRef.current = false;
+    setReconversionOpen(false);
+    reconversionOpenRef.current = false;
+    setReconversionInitialJob(null);
+  };
+
+  const cleanupUrlModalParam = (queryParam: string, hashValue: string) => {
+    const url = new URL(window.location.href);
+    let changed = false;
+    if (url.searchParams.has(queryParam)) {
+      url.searchParams.delete(queryParam);
+      changed = true;
+    }
+    if (url.hash.toLowerCase() === hashValue) {
+      url.hash = '';
+      changed = true;
+    }
+    if (changed) {
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
+  const handleSelectJob = (job: JobEntry) => {
+    closeAllModals();
     setNotFoundKind(null);
     setInitialCompareJob(null);
     setActiveJob(job);
@@ -298,10 +444,7 @@ export default function App() {
   };
 
   const handleOpenQuiz = (source: string) => {
-    setRankingsMode(null);
-    setHorizonOpen(false);
-    setDetailModalJob(null);
-    setLegalTab(null);
+    closeAllModals();
     quizOpenRef.current = true;
     setQuizOpen(true);
     trackEvent('quiz_started', { source });
@@ -310,28 +453,55 @@ export default function App() {
   const handleCloseQuiz = () => {
     quizOpenRef.current = false;
     setQuizOpen(false);
-    const url = new URL(window.location.href);
-    let changed = false;
-    if (url.searchParams.has('quiz')) {
-      url.searchParams.delete('quiz');
-      changed = true;
-    }
-    if (url.hash.toLowerCase() === '#quiz') {
-      url.hash = '';
-      changed = true;
-    }
-    if (changed) {
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    }
+    cleanupUrlModalParam('quiz', '#quiz');
+  };
+
+  const handleOpenGame = (source: string) => {
+    closeAllModals();
+    gameOpenRef.current = true;
+    setGameOpen(true);
+    trackEvent('game_started', { source });
+  };
+
+  const handleCloseGame = () => {
+    gameOpenRef.current = false;
+    setGameOpen(false);
+    cleanupUrlModalParam('jeu', '#jeu');
+  };
+
+  const handleOpenOrientation = (source: string) => {
+    closeAllModals();
+    orientationOpenRef.current = true;
+    setOrientationOpen(true);
+    trackEvent('orientation_opened', { source });
+  };
+
+  const handleCloseOrientation = () => {
+    orientationOpenRef.current = false;
+    setOrientationOpen(false);
+    cleanupUrlModalParam('orientation', '#orientation');
+  };
+
+  const handleOpenReconversion = (initialJob: JobEntry | null, source: string) => {
+    closeAllModals();
+    setReconversionInitialJob(initialJob);
+    reconversionOpenRef.current = true;
+    setReconversionOpen(true);
+    trackEvent('reconversion_opened', {
+      source,
+      ...(initialJob ? { jobId: initialJob.id } : {}),
+    });
+  };
+
+  const handleCloseReconversion = () => {
+    reconversionOpenRef.current = false;
+    setReconversionOpen(false);
+    setReconversionInitialJob(null);
+    cleanupUrlModalParam('reconversion', '#reconversion');
   };
 
   const handleOpenDuel = (jobA: JobEntry, jobB: JobEntry) => {
-    setRankingsMode(null);
-    setHorizonOpen(false);
-    setDetailModalJob(null);
-    setLegalTab(null);
-    setQuizOpen(false);
-    quizOpenRef.current = false;
+    closeAllModals();
     setNotFoundKind(null);
     setActiveJob(jobA);
     setInitialCompareJob(jobB);
@@ -352,29 +522,17 @@ export default function App() {
   };
 
   const handleOpenRisk = () => {
-    setHorizonOpen(false);
-    setDetailModalJob(null);
-    setLegalTab(null);
-    setQuizOpen(false);
-    quizOpenRef.current = false;
+    closeAllModals();
     setRankingsMode('risk');
   };
 
   const handleOpenSafe = () => {
-    setHorizonOpen(false);
-    setDetailModalJob(null);
-    setLegalTab(null);
-    setQuizOpen(false);
-    quizOpenRef.current = false;
+    closeAllModals();
     setRankingsMode('safe');
   };
 
   const handleOpen2027 = () => {
-    setRankingsMode(null);
-    setDetailModalJob(null);
-    setLegalTab(null);
-    setQuizOpen(false);
-    quizOpenRef.current = false;
+    closeAllModals();
     setHorizonOpen(true);
   };
 
@@ -426,6 +584,9 @@ export default function App() {
           initialCompareJob={initialCompareJob}
           onClearInitialCompare={handleClearInitialCompare}
           onOpenQuiz={() => handleOpenQuiz('job_sidebar')}
+          onOpenGame={() => handleOpenGame('job_nav')}
+          onOpenOrientation={() => handleOpenOrientation('job_nav')}
+          onOpenReconversion={(j) => handleOpenReconversion(j ?? null, 'job_view')}
         />
       ) : (
         <div className="hero-viewport">
@@ -437,12 +598,18 @@ export default function App() {
             }}
             onOpenHorizon2027={handleOpen2027}
             onOpenQuiz={() => handleOpenQuiz('header')}
+            onOpenGame={() => handleOpenGame('header')}
+            onOpenOrientation={() => handleOpenOrientation('header')}
+            onOpenReconversion={() => handleOpenReconversion(null, 'header')}
           />
           <HeroSearch
             jobs={JOBS}
             onSelectJob={handleSelectJob}
             onOpenQuiz={() => handleOpenQuiz('hero')}
             onOpenDuel={handleOpenDuel}
+            onOpenGame={() => handleOpenGame('hero_card')}
+            onOpenOrientation={() => handleOpenOrientation('hero_card')}
+            onOpenReconversion={() => handleOpenReconversion(null, 'hero_card')}
           />
           <div className="hero-scroll-cue">
             <a href="#database-explorer" className="scroll-cue-link">
@@ -505,6 +672,41 @@ export default function App() {
             onClose={handleCloseQuiz}
             jobs={JOBS}
             onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
+
+      {gameOpen && (
+        <Suspense fallback={null}>
+          <HigherLowerModal
+            isOpen={gameOpen}
+            onClose={handleCloseGame}
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
+
+      {orientationOpen && (
+        <Suspense fallback={null}>
+          <OrientationModal
+            isOpen={orientationOpen}
+            onClose={handleCloseOrientation}
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
+
+      {reconversionOpen && (
+        <Suspense fallback={null}>
+          <ReconversionModal
+            isOpen={reconversionOpen}
+            onClose={handleCloseReconversion}
+            jobs={JOBS}
+            initialJob={reconversionInitialJob}
+            onSelectJob={handleSelectJob}
+            onCompareJobs={handleOpenDuel}
           />
         </Suspense>
       )}
