@@ -2616,3 +2616,310 @@
 .obs-route-notice__close:hover {
   background: rgba(146, 64, 14, 0.1);
 }
+
+/* ==========================================================================
+   Wave 2 Integration — Header Quiz, Hero Quiz CTA, Duels & Featured Offer
+   ========================================================================== */
+
+/* Header "Quiz 30s" button */
+.nav-quiz-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 15px;
+  border: 1.5px solid #1D4ED8;
+  border-radius: 10px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+}
+
+.nav-quiz-btn:hover {
+  background: #1D4ED8;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgba(29, 78, 216, 0.45);
+}
+
+.nav-quiz-btn:active {
+  transform: scale(0.97);
+}
+
+.nav-quiz-btn:focus-visible {
+  outline: 2.5px solid #18181B;
+  outline-offset: 2px;
+}
+
+/* Hero Quiz 30s CTA pill */
+.hero-quiz-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(100%, 560px);
+  margin: 18px auto 0;
+  padding: 10px 20px;
+  border: 1.5px solid rgba(29, 78, 216, 0.38);
+  border-radius: 999px;
+  background: #FFFDF8;
+  color: #1D4ED8;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -10px rgba(24, 24, 27, 0.22);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+}
+
+.hero-quiz-cta:hover {
+  background: #EFF6FF;
+  border-color: #1D4ED8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -10px rgba(29, 78, 216, 0.32);
+}
+
+.hero-quiz-cta:active {
+  transform: scale(0.98);
+}
+
+.hero-quiz-cta:focus-visible {
+  outline: 2.5px solid #1D4ED8;
+  outline-offset: 3px;
+}
+
+.hero-quiz-cta__arrow {
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-quiz-cta:hover .hero-quiz-cta__arrow {
+  transform: translateX(4px);
+}
+
+/* Hero Featured Duels section */
+.hero-duels-section {
+  width: 100%;
+  max-width: 780px;
+  margin: 20px auto 0;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.hero-duels-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525B;
+}
+
+.hero-duels-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hero-duel-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1.5px solid rgba(24, 24, 27, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.92);
+  color: #18181B;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -8px rgba(24, 24, 27, 0.18);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease,
+    background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-duel-chip:hover {
+  background: #FFFFFF;
+  border-color: #1D4ED8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -12px rgba(29, 78, 216, 0.35);
+}
+
+.hero-duel-chip:active {
+  transform: scale(0.985);
+}
+
+.hero-duel-chip:focus-visible {
+  outline: 2.5px solid #1D4ED8;
+  outline-offset: 2px;
+}
+
+.hero-duel-chip__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #EFE6D5;
+  color: #52525B;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hero-duel-chip__match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #18181B;
+}
+
+.hero-duel-chip__vs {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #71717A;
+}
+
+.hero-duel-chip__pct {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-duel-chip__pct.is-high {
+  color: #B91C1C;
+}
+
+.hero-duel-chip__pct.is-med {
+  color: #B45309;
+}
+
+.hero-duel-chip__pct.is-low {
+  color: #15803D;
+}
+
+/* Sidebar "Faire le Quiz 30s (score perso)" button */
+.obs-result-btn--quiz {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1.5px solid #1D4ED8;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.obs-result-btn--quiz:hover {
+  background: #1D4ED8;
+  color: #FFFFFF;
+}
+
+/* Featured Affiliate Offer (Guide Cap 2027) */
+.obs-affiliate-card--featured {
+  position: relative;
+  border: 2px solid #B45309;
+  background: linear-gradient(155deg, #FFFDF8 0%, #FFFBEB 55%, #EFF6FF 100%);
+  box-shadow: 0 10px 24px -14px rgba(180, 83, 9, 0.38);
+}
+
+.obs-affiliate-card--featured:hover {
+  border-color: #1D4ED8;
+  background: linear-gradient(155deg, #FFFFFF 0%, #FEF3C7 45%, #EFF6FF 100%);
+  box-shadow: 0 14px 28px -12px rgba(29, 78, 216, 0.32);
+}
+
+.obs-affiliate-card--featured .obs-affiliate-card__badge {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+
+.obs-affiliate-card__highlights {
+  list-style: none;
+  margin: 4px 0 2px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.obs-affiliate-card__highlights li {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #27272A;
+  line-height: 1.3;
+}
+
+/* Responsive adjustments */
+@media (max-width: 720px) {
+  .nav-quiz-btn {
+    padding: 7px 11px;
+    font-size: 0.8rem;
+  }
+
+  .hero-quiz-cta {
+    width: calc(100% - 8px);
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    border-radius: 14px;
+  }
+
+  .hero-duels-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .hero-duel-chip {
+    padding: 10px 12px;
+  }
+
+  .hero-duel-chip__match {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-quiz-btn,
+  .hero-quiz-cta,
+  .hero-quiz-cta__arrow,
+  .hero-duel-chip {
+    transition: none;
+  }
+
+  .nav-quiz-btn:hover,
+  .hero-quiz-cta:hover,
+  .hero-duel-chip:hover,
+  .hero-quiz-cta:hover .hero-quiz-cta__arrow {
+    transform: none;
+  }
+}

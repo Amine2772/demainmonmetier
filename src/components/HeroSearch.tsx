@@ -1,10 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { JobEntry } from '../types/job';
 import { POPULAR_JOB_IDS, searchJobs } from '../data';
+import { FEATURED_DUELS } from '../data/duels';
+import { trackEvent } from '../utils/analytics';
 
 interface HeroSearchProps {
   jobs: JobEntry[];
   onSelectJob: (job: JobEntry) => void;
+  onOpenQuiz: () => void;
+  onOpenDuel: (jobA: JobEntry, jobB: JobEntry) => void;
 }
 
 function formatEuroCompact(value: number): string {
@@ -17,7 +21,7 @@ function riskTone(score: number): 'is-high' | 'is-med' | 'is-low' {
   return 'is-low';
 }
 
-export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
+export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSearchProps) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -31,10 +35,20 @@ export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
     return searchJobs(trimmed, 7);
   }, [query]);
 
+  const jobsById = useMemo(() => new Map(jobs.map((j) => [j.id, j])), [jobs]);
+
   const popularJobs = useMemo(() => {
-    const byId = new Map(jobs.map((j) => [j.id, j]));
-    return POPULAR_JOB_IDS.map((id) => byId.get(id)).filter((j): j is JobEntry => Boolean(j));
-  }, [jobs]);
+    return POPULAR_JOB_IDS.map((id) => jobsById.get(id)).filter((j): j is JobEntry => Boolean(j));
+  }, [jobsById]);
+
+  const featuredDuels = useMemo(() => {
+    return FEATURED_DUELS.map((duel) => {
+      const jobA = jobsById.get(duel.jobAId);
+      const jobB = jobsById.get(duel.jobBId);
+      if (!jobA || !jobB) return null;
+      return { duel, jobA, jobB };
+    }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  }, [jobsById]);
 
   const firstRow = popularJobs.slice(0, 5);
   const secondRow = popularJobs.slice(5);
@@ -51,6 +65,7 @@ export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
   }, []);
 
   const selectJob = (job: JobEntry) => {
+    trackEvent('job_searched', { jobId: job.id, queryLength: query.trim().length });
     setQuery(job.title);
     setIsOpen(false);
     setActiveIndex(-1);
@@ -198,6 +213,12 @@ export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
         )}
       </div>
 
+      <button type="button" className="hero-quiz-cta" onClick={onOpenQuiz}>
+        <span aria-hidden="true">⚡</span>
+        <span>Pas sûr de votre score ? Faire le Quiz IA 30 secondes</span>
+        <span className="hero-quiz-cta__arrow" aria-hidden="true">→</span>
+      </button>
+
       {popularJobs.length > 0 && (
         <section className="popular-section" aria-label="Métiers les plus recherchés">
           <div className="popular-label">Métiers les plus recherchés</div>
@@ -230,6 +251,39 @@ export function HeroSearch({ jobs, onSelectJob }: HeroSearchProps) {
                 ))}
               </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {featuredDuels.length > 0 && (
+        <section className="hero-duels-section" aria-label="Duels populaires">
+          <div className="hero-duels-label">Duels populaires</div>
+          <div className="hero-duels-grid">
+            {featuredDuels.map(({ duel, jobA, jobB }) => (
+              <button
+                key={duel.id}
+                type="button"
+                className="hero-duel-chip"
+                onClick={() => onOpenDuel(jobA, jobB)}
+              >
+                <span className="hero-duel-chip__tag">{duel.tag}</span>
+                <span className="hero-duel-chip__match">
+                  <span>
+                    {duel.labelA}{' '}
+                    <strong className={`hero-duel-chip__pct ${riskTone(jobA.aiImpactShortTerm)}`}>
+                      ({jobA.aiImpactShortTerm} %)
+                    </strong>
+                  </span>
+                  <span className="hero-duel-chip__vs" aria-hidden="true">vs</span>
+                  <span>
+                    {duel.labelB}{' '}
+                    <strong className={`hero-duel-chip__pct ${riskTone(jobB.aiImpactShortTerm)}`}>
+                      ({jobB.aiImpactShortTerm} %)
+                    </strong>
+                  </span>
+                </span>
+              </button>
+            ))}
           </div>
         </section>
       )}

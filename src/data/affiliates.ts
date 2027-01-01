@@ -7,6 +7,8 @@ export interface AffiliateOffer {
   description: string;
   ctaLabel: string;
   url: string;
+  featured?: boolean;
+  highlights?: string[];
 }
 
 /**
@@ -113,14 +115,22 @@ const SECTOR_TRAINING_COPY: Record<SectorId, { title: string; description: strin
   },
 };
 
+const GUIDE_CAP_2027_HIGHLIGHTS = [
+  '20 pages · PDF immédiat',
+  '45 métiers protégés (avec & sans Bac+3)',
+  'Plan 90 jours & checklist CPF',
+];
+
 export const HORIZON_2027_AFFILIATE_OFFER: AffiliateOffer = {
   id: 'horizon-2027-guide-pdf',
-  badge: 'Guide PDF · 9 €',
-  title: 'Télécharger le Guide Cap 2027 complet',
+  badge: 'Guide PDF · 20 pages · 9\u00A0€',
+  title: 'Guide Cap 2027 — Édition complète (20\u00A0pages)',
   description:
-    'Top 45 métiers protégés (avec ou sans Bac+3), salaires bruts/nets, plan 90 jours et checklist CPF.',
-  ctaLabel: 'Télécharger le guide',
+    'PDF immédiat à 9\u00A0€\u00A0: 45 métiers protégés (avec ou sans Bac+3), salaires bruts/nets, plan 90 jours et checklist CPF.',
+  ctaLabel: 'Voir le guide',
   url: AFFILIATE_URLS.guideCap2027,
+  featured: true,
+  highlights: GUIDE_CAP_2027_HIGHLIGHTS,
 };
 
 function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): AffiliateOffer {
@@ -187,12 +197,14 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
     return [
       {
         id: 'guide-cap-2027-exposed',
-        badge: 'Guide PDF · 9 €',
-        title: 'Guide Cap 2027 : protéger son salaire',
+        badge: 'Guide PDF · 20 pages · 9\u00A0€',
+        title: 'Guide Cap 2027\u00A0: protéger son salaire',
         description:
-          'Top 45 métiers protégés avec/sans Bac+3, plan d’action 90 jours et checklist financement CPF.',
-        ctaLabel: 'Télécharger le guide',
+          'PDF immédiat (20\u00A0pages, 9\u00A0€)\u00A0: 45 métiers protégés avec/sans Bac+3, plan d’action 90 jours et checklist CPF.',
+        ctaLabel: 'Voir le guide',
         url: AFFILIATE_URLS.guideCap2027,
+        featured: true,
+        highlights: GUIDE_CAP_2027_HIGHLIGHTS,
       },
       getTargetedWondershareOffer(job, shortTitle),
     ];
@@ -216,11 +228,13 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
     },
     {
       id: 'guide-cap-2027-safe',
-      badge: 'Guide PDF · 9 €',
+      badge: 'Guide PDF · 20 pages · 9\u00A0€',
       title: 'Guide Cap 2027 (Édition complète)',
-      description: `Comparez les passerelles et salaires bruts/nets pour évoluer depuis ou vers ${shortTitle.toLowerCase()}.`,
-      ctaLabel: 'Télécharger le guide',
+      description: `PDF immédiat (20\u00A0pages, 9\u00A0€)\u00A0: comparez les passerelles et salaires bruts/nets pour évoluer depuis ou vers ${shortTitle.toLowerCase()}.`,
+      ctaLabel: 'Voir le guide',
       url: AFFILIATE_URLS.guideCap2027,
+      featured: true,
+      highlights: GUIDE_CAP_2027_HIGHLIGHTS,
     },
   ];
 }

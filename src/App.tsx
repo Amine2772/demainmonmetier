@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { JobEntry } from './types/job';
 import { JOBS } from './data';
 import { VoxelBackground } from './components/VoxelBackground';
@@ -11,6 +11,11 @@ import { JobDetailModal } from './components/JobDetailModal';
 import { DatabaseExplorer } from './components/DatabaseExplorer';
 import { KofiTopBanner } from './components/KofiTopBanner';
 import { LegalModal, type LegalTab } from './components/LegalModal';
+import { trackEvent } from './utils/analytics';
+
+const AiQuizModal = lazy(() =>
+  import('./components/AiQuizModal').then((m) => ({ default: m.AiQuizModal }))
+);
 
 const SITE_ORIGIN = 'https://demainmonmetier.vercel.app';
 const DEFAULT_DOCUMENT_TITLE = "L'IA va-t-elle prendre mon métier ? | DemainMonMétier";
@@ -22,20 +27,49 @@ const formatEuroThin = (value: number) =>
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')}\u00A0€`;
 
-function getRouteJobState(): { job: JobEntry | null; invalidId: string | null } {
-  const pathMatch = window.location.pathname.match(/^\/metier\/([^/]+)\/?$/);
-  const rawId = pathMatch
-    ? pathMatch[1]
-    : new URLSearchParams(window.location.search).get('metier');
-  if (!rawId) return { job: null, invalidId: null };
-  let decodedId = rawId;
+function decodeRouteParam(raw: string): string {
   try {
-    decodedId = decodeURIComponent(rawId);
+    return decodeURIComponent(raw);
   } catch {
-    decodedId = rawId;
+    return raw;
   }
+}
+
+function getRouteJobState(): {
+  job: JobEntry | null;
+  invalidId: string | null;
+  compareJob: JobEntry | null;
+  shouldOpenQuiz: boolean;
+} {
+  const params = new URLSearchParams(window.location.search);
+  const pathMatch = window.location.pathname.match(/^\/metier\/([^/]+)\/?$/);
+  const rawId = pathMatch ? pathMatch[1] : params.get('metier');
+  const shouldOpenQuiz =
+    params.get('quiz') === '1' || window.location.hash.toLowerCase() === '#quiz';
+
+  if (!rawId) {
+    return { job: null, invalidId: null, compareJob: null, shouldOpenQuiz };
+  }
+
+  const decodedId = decodeRouteParam(rawId);
   const found = JOBS.find((j) => j.id === decodedId) ?? null;
-  return { job: found, invalidId: found ? null : decodedId };
+
+  let compareJob: JobEntry | null = null;
+  const rawCompareId = params.get('vs');
+  if (found && rawCompareId) {
+    const decodedCompareId = decodeRouteParam(rawCompareId);
+    const candidate = JOBS.find((j) => j.id === decodedCompareId) ?? null;
+    if (candidate && candidate.id !== found.id) {
+      compareJob = candidate;
+    }
+  }
+
+  return {
+    job: found,
+    invalidId: found ? null : decodedId,
+    compareJob,
+    shouldOpenQuiz,
+  };
 }
 
 function setMetaContent(selector: string, content: string) {
@@ -46,6 +80,10 @@ function setMetaContent(selector: string, content: string) {
 export default function App() {
   const [initialRoute] = useState(() => getRouteJobState());
   const [activeJob, setActiveJob] = useState<JobEntry | null>(initialRoute.job);
+  const [initialCompareJob, setInitialCompareJob] = useState<JobEntry | null>(
+    initialRoute.compareJob
+  );
+  const [quizOpen, setQuizOpen] = useState<boolean>(initialRoute.shouldOpenQuiz);
   const [notFoundNotice, setNotFoundNotice] = useState(Boolean(initialRoute.invalidId));
   const [detailModalJob, setDetailModalJob] = useState<JobEntry | null>(null);
   const [rankingsMode, setRankingsMode] = useState<'risk' | 'safe' | null>(null);
@@ -57,6 +95,12 @@ export default function App() {
       window.history.replaceState({}, '', '/');
     }
   }, [initialRoute.invalidId]);
+
+  useEffect(() => {
+    if (initialRoute.shouldOpenQuiz) {
+      trackEvent('quiz_started', { source: 'url' });
+    }
+  }, [initialRoute.shouldOpenQuiz]);
 
   useEffect(() => {
     if (!notFoundNotice) return;
@@ -71,13 +115,21 @@ export default function App() {
       setDetailModalJob(null);
       setLegalTab(null);
       const next = getRouteJobState();
+      setQuizOpen((prev) => {
+        if (next.shouldOpenQuiz && !prev) {
+          trackEvent('quiz_started', { source: 'url' });
+        }
+        return next.shouldOpenQuiz;
+      });
       if (next.invalidId) {
         setActiveJob(null);
+        setInitialCompareJob(null);
         setNotFoundNotice(true);
         window.history.replaceState({}, '', '/');
       } else {
         setNotFoundNotice(false);
         setActiveJob(next.job);
+        setInitialCompareJob(next.compareJob);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -111,12 +163,64 @@ export default function App() {
     setDetailModalJob(null);
     setLegalTab(null);
     setNotFoundNotice(false);
+    setInitialCompareJob(null);
     setActiveJob(job);
+    trackEvent('job_viewed', {
+      jobId: job.id,
+      sector: job.sector,
+      exposure2027: job.aiImpactShortTerm,
+    });
     const nextPath = `/metier/${job.id}`;
     if (window.location.pathname !== nextPath || window.location.search !== '') {
       window.history.pushState({ jobId: job.id }, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenQuiz = (source: string) => {
+    setQuizOpen(true);
+    trackEvent('quiz_started', { source });
+  };
+
+  const handleCloseQuiz = () => {
+    setQuizOpen(false);
+    const url = new URL(window.location.href);
+    let changed = false;
+    if (url.searchParams.has('quiz')) {
+      url.searchParams.delete('quiz');
+      changed = true;
+    }
+    if (url.hash.toLowerCase() === '#quiz') {
+      url.hash = '';
+      changed = true;
+    }
+    if (changed) {
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
+  const handleOpenDuel = (jobA: JobEntry, jobB: JobEntry) => {
+    setRankingsMode(null);
+    setHorizonOpen(false);
+    setDetailModalJob(null);
+    setLegalTab(null);
+    setNotFoundNotice(false);
+    setActiveJob(jobA);
+    setInitialCompareJob(jobB);
+    const nextUrl = `/metier/${jobA.id}?vs=${encodeURIComponent(jobB.id)}`;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState({ jobId: jobA.id, compareId: jobB.id }, '', nextUrl);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClearInitialCompare = () => {
+    setInitialCompareJob(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('vs')) {
+      url.searchParams.delete('vs');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
   };
 
   const handleOpenRisk = () => {
@@ -139,6 +243,7 @@ export default function App() {
 
   const handleBackHome = () => {
     setActiveJob(null);
+    setInitialCompareJob(null);
     setNotFoundNotice(false);
     if (window.location.pathname !== '/' || window.location.search !== '') {
       window.history.pushState({}, '', '/');
@@ -172,6 +277,9 @@ export default function App() {
           onOpenRisk={handleOpenRisk}
           onOpenSafe={handleOpenSafe}
           onOpen2027={handleOpen2027}
+          initialCompareJob={initialCompareJob}
+          onClearInitialCompare={handleClearInitialCompare}
+          onOpenQuiz={() => handleOpenQuiz('job_sidebar')}
         />
       ) : (
         <div className="hero-viewport">
@@ -182,8 +290,14 @@ export default function App() {
               else handleOpenSafe();
             }}
             onOpenHorizon2027={handleOpen2027}
+            onOpenQuiz={() => handleOpenQuiz('header')}
           />
-          <HeroSearch jobs={JOBS} onSelectJob={handleSelectJob} />
+          <HeroSearch
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+            onOpenQuiz={() => handleOpenQuiz('hero')}
+            onOpenDuel={handleOpenDuel}
+          />
           <div className="hero-scroll-cue">
             <a href="#database-explorer" className="scroll-cue-link">
               <span>Explorer les {JOBS.length} métiers et salaires officiels</span>
@@ -221,6 +335,15 @@ export default function App() {
         onClose={() => setLegalTab(null)}
         onChangeTab={setLegalTab}
       />
+
+      <Suspense fallback={null}>
+        <AiQuizModal
+          isOpen={quizOpen}
+          onClose={handleCloseQuiz}
+          jobs={JOBS}
+          onSelectJob={handleSelectJob}
+        />
+      </Suspense>
     </>
   );
 }

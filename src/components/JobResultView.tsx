@@ -4,6 +4,8 @@ import { getAffiliateOffersForJob } from '../data/affiliates';
 import type { JobEntry } from '../types/job';
 import { ShareCardModal } from './ShareCardModal';
 import { CompareJobsModal } from './CompareJobsModal';
+import { SalarySimulator } from './SalarySimulator';
+import { trackEvent } from '../utils/analytics';
 import '../styles/share-card.css';
 import '../styles/compare-modal.css';
 
@@ -20,6 +22,9 @@ export interface JobResultViewProps {
   onOpenRisk: () => void;
   onOpenSafe: () => void;
   onOpen2027: () => void;
+  initialCompareJob?: JobEntry | null;
+  onClearInitialCompare?: () => void;
+  onOpenQuiz: () => void;
 }
 
 const formatEuro = (value: number) =>
@@ -198,6 +203,9 @@ export function JobResultView({
   onOpenRisk,
   onOpenSafe,
   onOpen2027,
+  initialCompareJob = null,
+  onClearInitialCompare,
+  onOpenQuiz,
 }: JobResultViewProps) {
   const [horizon, setHorizon] = useState<'short' | 'long'>('short');
   const [query, setQuery] = useState(job.title);
@@ -205,6 +213,7 @@ export function JobResultView({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [shareOpen, setShareOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [comparePreset, setComparePreset] = useState<JobEntry | null>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -213,8 +222,14 @@ export function JobResultView({
     setActiveIndex(-1);
     setHorizon('short');
     setShareOpen(false);
-    setCompareOpen(false);
-  }, [job.id, job.title]);
+    if (initialCompareJob && initialCompareJob.id !== job.id) {
+      setComparePreset(initialCompareJob);
+      setCompareOpen(true);
+    } else {
+      setComparePreset(null);
+      setCompareOpen(false);
+    }
+  }, [job.id, job.title, initialCompareJob]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -478,6 +493,13 @@ export function JobResultView({
             >
               Comparer avec un autre métier
             </button>
+            <button
+              type="button"
+              className="obs-result-btn obs-result-btn--quiz"
+              onClick={onOpenQuiz}
+            >
+              <span aria-hidden="true">⚡</span> Faire le Quiz 30s (score perso)
+            </button>
           </div>
 
           {/* Bottom-left official sources note */}
@@ -490,6 +512,7 @@ export function JobResultView({
             target="_blank"
             rel="noopener noreferrer"
             className="obs-kofi-inline"
+            onClick={() => trackEvent('kofi_banner_clicked', { source: 'job_sidebar' })}
           >
             Projet gratuit · Offrir un café ☕
           </a>
@@ -587,6 +610,17 @@ export function JobResultView({
             </div>
           </div>
 
+          <SalarySimulator
+            job={job}
+            horizon={horizon}
+            topSaferJob={saferJobs[0] ?? null}
+            onCompareWithSafer={(safer) => {
+              setComparePreset(safer);
+              setCompareOpen(true);
+            }}
+            onSelectJob={onSelectJob}
+          />
+
           {/* Discreet Partner / CPF Affiliate Strip */}
           <section className="obs-affiliate-strip" key={`aff-${job.id}`} aria-label="Formations et reconversion">
             <div className="obs-affiliate-strip__header">
@@ -600,11 +634,24 @@ export function JobResultView({
                   href={offer.url}
                   target="_blank"
                   rel={getOfferRel(offer.url)}
-                  className="obs-affiliate-card"
+                  className={`obs-affiliate-card ${offer.featured ? 'obs-affiliate-card--featured' : ''}`}
+                  onClick={() =>
+                    trackEvent(
+                      offer.id.includes('guide') ? 'guide_cta_clicked' : 'affiliate_clicked',
+                      { offerId: offer.id, jobId: job.id }
+                    )
+                  }
                 >
                   <span className="obs-affiliate-card__badge">{offer.badge}</span>
                   <span className="obs-affiliate-card__title">{offer.title}</span>
                   <span className="obs-affiliate-card__desc">{offer.description}</span>
+                  {offer.highlights && offer.highlights.length > 0 && (
+                    <ul className="obs-affiliate-card__highlights">
+                      {offer.highlights.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
                   <span className="obs-affiliate-card__cta">
                     {offer.ctaLabel} <span aria-hidden="true">→</span>
                   </span>
@@ -626,8 +673,13 @@ export function JobResultView({
         baseJob={job}
         allJobs={allJobs}
         isOpen={compareOpen}
-        onClose={() => setCompareOpen(false)}
+        onClose={() => {
+          setCompareOpen(false);
+          setComparePreset(null);
+          onClearInitialCompare?.();
+        }}
         onSelectJob={onSelectJob}
+        initialCompareJob={comparePreset}
       />
     </section>
   );

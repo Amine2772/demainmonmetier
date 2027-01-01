@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JobEntry } from '../types/job';
+import { trackEvent } from '../utils/analytics';
 import {
   renderShareCardBlob,
   type ShareCardFormat,
@@ -172,6 +173,7 @@ export function ShareCardModal({
   const handleCopyLink = async () => {
     const ok = await copyTextToClipboard(shareUrl);
     if (ok) {
+      trackEvent('share_link_copied', { jobId: job.id });
       setCopied(true);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200);
@@ -185,6 +187,7 @@ export function ShareCardModal({
     try {
       const blob = await getCardBlob();
       triggerBlobDownload(blob, filename);
+      trackEvent('share_card_downloaded', { jobId: job.id, format, horizon });
       flashFeedback('Image PNG téléchargée.');
     } catch {
       flashFeedback('Échec du téléchargement de l’image.');
@@ -213,13 +216,16 @@ export function ShareCardModal({
           text: `${job.title} : ${pct} % de tâches exposées à l’IA à l’horizon ${yearLabel}. Teste ton métier sur DemainMonMétier.`,
           url: shareUrl,
         });
+        trackEvent('share_card_downloaded', { jobId: job.id, format, horizon });
         flashFeedback('Carte partagée.');
         return;
       }
 
       triggerBlobDownload(blob, filename);
+      trackEvent('share_card_downloaded', { jobId: job.id, format, horizon });
       const copiedOk = await copyTextToClipboard(shareUrl);
       if (copiedOk) {
+        trackEvent('share_link_copied', { jobId: job.id });
         setCopied(true);
         if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
         copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200);

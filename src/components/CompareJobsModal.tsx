@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { HORIZON_2027_AFFILIATE_OFFER } from '../data/affiliates';
 import { searchJobs } from '../data/index';
 import type { EmploymentTrend, JobEntry } from '../types/job';
+import { trackEvent } from '../utils/analytics';
 import '../styles/compare-modal.css';
 
 export interface CompareJobsModalProps {
@@ -10,6 +11,7 @@ export interface CompareJobsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectJob: (job: JobEntry) => void;
+  initialCompareJob?: JobEntry | null;
 }
 
 const SHORTCUT_IDS = [
@@ -130,15 +132,19 @@ export function CompareJobsModal({
   isOpen,
   onClose,
   onSelectJob,
+  initialCompareJob,
 }: CompareJobsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const lastOpenedKeyRef = useRef<string | null>(null);
 
   const [salaryMode, setSalaryMode] = useState<'brut' | 'net'>('net');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [isCopied, setIsCopied] = useState(false);
 
   const jobsById = useMemo(
     () => new Map(allJobs.map((job) => [job.id, job])),
@@ -166,14 +172,42 @@ export function CompareJobsModal({
       if (!dialog.open) {
         dialog.showModal();
       }
+      const nextTargetId =
+        initialCompareJob && initialCompareJob.id !== baseJob.id
+          ? initialCompareJob.id
+          : recommendedJob?.id ?? null;
+
       setSearchQuery('');
       setIsDropdownOpen(false);
       setActiveIndex(0);
-      setSelectedJobId(recommendedJob?.id ?? null);
-    } else if (dialog.open) {
-      dialog.close();
+      setIsCopied(false);
+      setSelectedJobId(nextTargetId);
+
+      if (nextTargetId) {
+        const openKey = `${baseJob.id}__${nextTargetId}`;
+        if (lastOpenedKeyRef.current !== openKey) {
+          lastOpenedKeyRef.current = openKey;
+          trackEvent('duel_opened', {
+            jobA: baseJob.id,
+            jobB: nextTargetId,
+          });
+        }
+      }
+    } else {
+      lastOpenedKeyRef.current = null;
+      if (dialog.open) {
+        dialog.close();
+      }
     }
-  }, [isOpen, baseJob.id, recommendedJob?.id]);
+  }, [isOpen, baseJob.id, initialCompareJob, recommendedJob?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   // Fermer la liste déroulante si clic à l'extérieur
   useEffect(() => {
@@ -252,6 +286,39 @@ export function CompareJobsModal({
     if (!compareJob) return;
     onSelectJob(compareJob);
     onClose();
+  };
+
+  const handleCopyDuelLink = async () => {
+    if (!compareJob) return;
+    const url = `https://demainmonmetier.vercel.app/metier/${baseJob.id}?vs=${compareJob.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    setIsCopied(true);
+    trackEvent('duel_copied', {
+      jobA: baseJob.id,
+      jobB: compareJob.id,
+    });
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setIsCopied(false);
+      copyTimerRef.current = null;
+    }, 2400);
   };
 
   const baseSalary =
@@ -767,14 +834,30 @@ export function CompareJobsModal({
               </section>
 
               {/* Actions */}
-              <div className="cmp-actions">
+              <div className="cmp-actions" style={{ gap: '10px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="cmp-primary-btn"
+                  style={{ flex: '1 1 240px' }}
                   onClick={handleOpenCompareAnalysis}
                 >
                   Ouvrir l&apos;analyse de {shortJobTitle(compareJob.title)}
                   <span aria-hidden="true"> →</span>
+                </button>
+                <button
+                  type="button"
+                  className="cmp-close-btn"
+                  style={{
+                    padding: '12px 18px',
+                    borderRadius: '12px',
+                    fontSize: '0.88rem',
+                    borderColor: isCopied ? 'var(--cmp-safe)' : undefined,
+                    color: isCopied ? 'var(--cmp-safe)' : undefined,
+                    background: isCopied ? 'var(--cmp-safe-soft)' : undefined,
+                  }}
+                  onClick={handleCopyDuelLink}
+                >
+                  {isCopied ? 'Lien copié\u00A0✓' : 'Copier le lien du duel'}
                 </button>
               </div>
             </>

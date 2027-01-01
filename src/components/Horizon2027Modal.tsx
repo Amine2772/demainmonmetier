@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FRANCE_BENCHMARKS } from '../data';
 import { HORIZON_2027_AFFILIATE_OFFER } from '../data/affiliates';
+import { trackEvent } from '../utils/analytics';
 import type { EducationLevel, JobEntry } from '../types/job';
 
 interface Horizon2027ModalProps {
@@ -240,6 +241,9 @@ export function Horizon2027Modal({
               target="_blank"
               rel="sponsored noopener noreferrer"
               className="obs-affiliate-footer__btn"
+              onClick={() =>
+                trackEvent('guide_cta_clicked', { source: 'horizon_2027_modal' })
+              }
             >
               {HORIZON_2027_AFFILIATE_OFFER.ctaLabel} →
             </a>

@@ -3,9 +3,10 @@ import { BrandLogo } from './BrandLogo';
 interface HeaderProps {
   onOpenRankings: (mode: 'risk' | 'safe') => void;
   onOpenHorizon2027: () => void;
+  onOpenQuiz: () => void;
 }
 
-export function Header({ onOpenRankings, onOpenHorizon2027 }: HeaderProps) {
+export function Header({ onOpenRankings, onOpenHorizon2027, onOpenQuiz }: HeaderProps) {
   const handleScrollToDatabase = () => {
     const el = document.getElementById('database-explorer');
     if (el) {
@@ -41,6 +42,13 @@ export function Header({ onOpenRankings, onOpenHorizon2027 }: HeaderProps) {
           onClick={handleScrollToDatabase}
         >
           Base complète
+        </button>
+        <button
+          type="button"
+          className="nav-quiz-btn"
+          onClick={onOpenQuiz}
+        >
+          Quiz 30s
         </button>
         <button
           type="button"

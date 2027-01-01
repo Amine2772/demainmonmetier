@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { trackEvent } from '../utils/analytics';
 
 export function KofiTopBanner() {
   const [visible, setVisible] = useState(true);
@@ -6,18 +7,19 @@ export function KofiTopBanner() {
   if (!visible) return null;
 
   return (
-    <aside className="obs-kofi-top" aria-label="Soutenir DemainMonMétier">
+    <aside className="obs-kofi-top" aria-label="Guide Cap 2027 DemainMonMétier">
       <div className="obs-kofi-top__content">
         <span className="obs-kofi-top__text">
-          ☕ <strong>DemainMonMétier</strong> est 100 % gratuit et sans pub.
+          📘 Nouveau · <strong>Guide Cap 2027</strong> (20&nbsp;pages)&nbsp;: 45 métiers protégés + plan CPF 90 jours — 9&nbsp;€
         </span>
         <a
-          href="https://ko-fi.com/demainmonmetier"
+          href="https://ko-fi.com/demainmonmetier/shop"
           target="_blank"
-          rel="noopener noreferrer"
+          rel="sponsored noopener noreferrer"
           className="obs-kofi-top__cta"
+          onClick={() => trackEvent('guide_cta_clicked', { source: 'top_banner' })}
         >
-          Offrir un café <span aria-hidden="true">→</span>
+          Voir le guide <span aria-hidden="true">→</span>
         </a>
       </div>
       <button
