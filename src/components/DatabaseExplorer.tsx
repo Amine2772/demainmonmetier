@@ -111,6 +111,21 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
     return map;
   }, []);
 
+  const haystackMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const job of jobs) {
+      map.set(
+        job.id,
+        normalize(
+          `${job.title} ${job.romeCode} ${job.pcsCategory} ${job.aliases.join(' ')} ${
+            sectorMap.get(job.sector) ?? ''
+          }`
+        )
+      );
+    }
+    return map;
+  }, [jobs, sectorMap]);
+
   const kpis = useMemo(() => {
     const exposedShort = jobs.filter((j) => j.aiImpactShortTerm >= 60).length;
     const safeGrowing = jobs.filter(
@@ -142,11 +157,7 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
       if (riskFilter === 'safe' && job.aiImpactLongTerm > 20) return false;
 
       if (q) {
-        const haystack = normalize(
-          `${job.title} ${job.romeCode} ${job.pcsCategory} ${job.aliases.join(' ')} ${
-            sectorMap.get(job.sector) ?? ''
-          }`
-        );
+        const haystack = haystackMap.get(job.id) ?? '';
         if (!haystack.includes(q)) return false;
       }
 
@@ -171,7 +182,7 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
     });
 
     return result;
-  }, [jobs, search, sector, education, riskFilter, sortBy, sectorMap]);
+  }, [jobs, search, sector, education, riskFilter, sortBy, haystackMap]);
 
   const displayedJobs = filteredJobs.slice(0, visibleCount);
   const hasActiveFilters =

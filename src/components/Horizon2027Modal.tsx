@@ -57,12 +57,32 @@ export function Horizon2027Modal({
         ? strict
         : jobs.filter((j) => j.educationLevel === education && j.aiImpactShortTerm <= 20);
 
-    return [...pool].sort((a, b) => {
+    const sorted = [...pool].sort((a, b) => {
+      const aFlag = !a.id.startsWith('rome-');
+      const bFlag = !b.id.startsWith('rome-');
       if (b.annualOpenings !== a.annualOpenings) {
         return b.annualOpenings - a.annualOpenings;
       }
+      if (aFlag !== bFlag) return aFlag ? -1 : 1;
       return b.salaryBrutAnnual - a.salaryBrutAnnual;
     });
+
+    const bestByRome = new Map<string, JobEntry>();
+    for (const job of sorted) {
+      const key = job.romeCode || job.id;
+      const existing = bestByRome.get(key);
+      if (!existing) {
+        bestByRome.set(key, job);
+      } else {
+        const existingFlag = !existing.id.startsWith('rome-');
+        const currentFlag = !job.id.startsWith('rome-');
+        if (currentFlag && !existingFlag) {
+          bestByRome.set(key, job);
+        }
+      }
+    }
+
+    return Array.from(bestByRome.values());
   }, [jobs, education]);
 
   const visibleJobs = showAll ? filteredJobs : filteredJobs.slice(0, INITIAL_VISIBLE);
@@ -191,7 +211,9 @@ export function Horizon2027Modal({
                         <span className="obs-horizon-row__meta">
                           <span>{job.diplomaLabel}</span>
                           <span>·</span>
-                          <span>IA 2027 : {job.aiImpactShortTerm} %</span>
+                          <span style={{ whiteSpace: 'nowrap' }}>
+                            IA 2027{'\u00a0'}: {job.aiImpactShortTerm}{'\u00a0'}%
+                          </span>
                         </span>
                       </span>
 

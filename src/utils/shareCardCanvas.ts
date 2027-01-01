@@ -375,21 +375,26 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   ctx.fillText(sectorLabel.toUpperCase(), padX, cursorY);
 
   cursorY += isStory ? 24 : 12;
-  let titleSize = isStory ? 74 : 50;
+  const isLongTitle = job.title.length > 55;
+  let titleSize = isLongTitle ? (isStory ? 50 : 34) : isStory ? 74 : 50;
+  const maxTitleLines = isLongTitle ? 3 : 2;
   ctx.font = `800 ${titleSize}px ${FONT_DISPLAY}`;
-  let titleLines = wrapText(ctx, job.title, innerW, 2);
-  if (titleLines.length > 1 && job.title.length > 26) {
+  let titleLines = wrapText(ctx, job.title, innerW, maxTitleLines);
+  if (!isLongTitle && titleLines.length > 1 && job.title.length > 26) {
     titleSize = isStory ? 62 : 42;
     ctx.font = `800 ${titleSize}px ${FONT_DISPLAY}`;
     titleLines = wrapText(ctx, job.title, innerW, 2);
   }
   const hasTwoLineTitle = titleLines.length > 1;
+  const hasThreeLineTitle = titleLines.length > 2;
   const titleLineH = Math.round(titleSize * 1.12);
   ctx.fillStyle = PALETTE.ink;
   titleLines.forEach((line, idx) => {
     ctx.fillText(line, padX, cursorY + titleSize + idx * titleLineH);
   });
-  cursorY += titleLines.length * titleLineH + (isStory ? 28 : hasTwoLineTitle ? 12 : 16);
+  cursorY +=
+    titleLines.length * titleLineH +
+    (isStory ? (hasThreeLineTitle ? 20 : 28) : hasTwoLineTitle ? 12 : 16);
 
   // Badge Code ROME + Diplôme
   const romeLabel = `CODE ROME : ${job.romeCode}`;
@@ -410,10 +415,10 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   const diplomaText = truncateToWidth(ctx, job.diplomaLabel, innerW - romeW - 22);
   ctx.fillText(diplomaText, padX + romeW + 20, cursorY + romeH / 2 + 1);
 
-  cursorY += romeH + (isStory ? 46 : hasTwoLineTitle ? 18 : 26);
+  cursorY += romeH + (isStory ? (hasThreeLineTitle ? 32 : 46) : hasTwoLineTitle ? 18 : 26);
 
   // 5. Carte centrale : Pourcentage principal + comparaison 2027 vs 2035
-  const heroCardH = isStory ? 530 : hasTwoLineTitle ? 256 : 284;
+  const heroCardH = isStory ? (hasThreeLineTitle ? 496 : 530) : hasThreeLineTitle ? 236 : hasTwoLineTitle ? 256 : 284;
   drawRoundedRect(ctx, padX, cursorY, innerW, heroCardH, 18);
   ctx.fillStyle = PALETTE.surface;
   ctx.fill();
@@ -633,9 +638,13 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
   ];
 
   if (isStory) {
-    const cardH = 196;
+    let storyCursor = cursorY;
+    const bodyLineH = 36;
     insightItems.forEach((item, idx) => {
-      const iy = cursorY + idx * (cardH + insightGap);
+      ctx.font = `500 28px ${FONT_BODY}`;
+      const lines = wrapText(ctx, item.body, innerW - 76, 3);
+      const cardH = Math.max(138, 100 + lines.length * bodyLineH + 22);
+      const iy = storyCursor;
       drawRoundedRect(ctx, padX, iy, innerW, cardH, 14);
       ctx.fillStyle = PALETTE.surface;
       ctx.fill();
@@ -651,16 +660,16 @@ function drawShareCardToCanvas(job: JobEntry, options: ShareCardOptions): HTMLCa
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = item.accent;
       ctx.font = `800 24px ${FONT_DISPLAY}`;
-      ctx.fillText(item.heading, padX + 38, iy + 52);
+      ctx.fillText(item.heading, padX + 38, iy + 48);
 
       ctx.fillStyle = PALETTE.ink;
       ctx.font = `500 28px ${FONT_BODY}`;
-      const lines = wrapText(ctx, item.body, innerW - 76, 3);
       lines.forEach((line, lIdx) => {
-        ctx.fillText(line, padX + 38, iy + 98 + lIdx * 38);
+        ctx.fillText(line, padX + 38, iy + 92 + lIdx * bodyLineH);
       });
+      storyCursor += cardH + (idx < insightItems.length - 1 ? 20 : 0);
     });
-    cursorY += insightItems.length * cardH + insightGap;
+    cursorY = storyCursor;
   } else {
     const cardW = (innerW - insightGap) / 2;
     const cardH = hasTwoLineTitle ? 152 : 166;

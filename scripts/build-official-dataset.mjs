@@ -235,8 +235,8 @@ function slugify(str) {
   return normalizeText(str)
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 64);
+    .slice(0, 64)
+    .replace(/^-+|-+$/g, '');
 }
 
 function stemFr(tok) {
@@ -337,9 +337,51 @@ function sameGenderStem(w1, w2) {
   return pairs.some(([m, f]) => a === m && b === f);
 }
 
+const CAPITAL_E_ACCENT_RULES = [
+  [/\bEmploye\b/g, 'Employé'],
+  [/\bEmployes\b/g, 'Employés'],
+  [/\bEducateur/g, 'Éducateur'],
+  [/\bEducatif/g, 'Éducatif'],
+  [/\bEducative/g, 'Éducative'],
+  [/\bEducation\b/g, 'Éducation'],
+  [/\bEleveur/g, 'Éleveur'],
+  [/\bEquipier/g, 'Équipier'],
+  [/\bElectricien/g, 'Électricien'],
+  [/\bEtat\b/g, 'État'],
+  [/\bElagueur/g, 'Élagueur'],
+  [/\bEcailler/g, 'Écailler'],
+  [/\bEbeniste/g, 'Ébéniste'],
+  [/\bEbéniste/g, 'Ébéniste'],
+  [/\bEtalagiste/g, 'Étalagiste'],
+  [/\bEditeur/g, 'Éditeur'],
+  [/\bEchafaudeur/g, 'Échafaudeur'],
+  [/\bEtancheur/g, 'Étancheur'],
+  [/\bEconome\b/g, 'Économe'],
+  [/\bEconomiste/g, 'Économiste'],
+  [/\bElectronicien/g, 'Électronicien'],
+  [/\bElectromecanicien/g, 'Électromécanicien'],
+  [/\bElectromécanicien/g, 'Électromécanicien'],
+  [/\bEcoutant/g, 'Écoutant'],
+  [/\bEcrivain/g, 'Écrivain'],
+  [/\bEtrangere\b/g, 'Étrangère'],
+  [/\bEtrangère\b/g, 'Étrangère'],
+  [/\bEgoutier/g, 'Égoutier'],
+  [/\bEclairagiste/g, 'Éclairagiste'],
+  [/\bEvaluateur/g, 'Évaluateur'],
+  [/\bEclusier/g, 'Éclusier'],
+];
+
+function restoreCapitalEAccents(s) {
+  let out = s;
+  for (const [re, rep] of CAPITAL_E_ACCENT_RULES) {
+    out = out.replace(re, rep);
+  }
+  return out;
+}
+
 function cleanGenderSlash(raw) {
   const s = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (!s.includes(' / ')) return s;
+  if (!s.includes(' / ')) return restoreCapitalEAccents(s);
 
   const parts = s.split(' / ');
   if (parts.length === 2) {
@@ -350,17 +392,17 @@ function cleanGenderSlash(raw) {
 
     // Case A: "Conducteur / Conductrice d'engins" or "Ouvrier forestier / Ouvrière forestière"
     if (sameGenderStem(lw[0], rw[0])) {
-      if (rw.length === lw.length) return left;
-      if (rw.length > lw.length) return `${left} ${rw.slice(lw.length).join(' ')}`.trim();
+      if (rw.length === lw.length) return restoreCapitalEAccents(left);
+      if (rw.length > lw.length) return restoreCapitalEAccents(`${left} ${rw.slice(lw.length).join(' ')}`.trim());
     }
 
     // Case B: "Artiste Plasticien / Plasticienne" or "Aide soignant / soignante en bloc"
     if (lw.length >= 2 && sameGenderStem(lw[lw.length - 1], rw[0])) {
       const tail = rw.slice(1).join(' ');
-      return tail ? `${left} ${tail}`.trim() : left;
+      return restoreCapitalEAccents(tail ? `${left} ${tail}`.trim() : left);
     }
   }
-  return s;
+  return restoreCapitalEAccents(s);
 }
 
 // ============================================================================
@@ -1359,7 +1401,14 @@ function main() {
   );
 
   // High-precision French occupation root -> exact ILO 2025 ISCO-08 rules
+  // Targeted polysemy overrides placed FIRST
   const EXACT_FR_ISCO_RULES = [
+    [/\badministrateur de serveurs?\b/, '2522'],
+    [/\bdirecteur de cabinet\b/, '1112'],
+    [/\badministrateur de l etat\b/, '1112'],
+    [/\bconseiller de cabinet\b/, '2421'],
+    [/\bfacteur de percussions?\b/, '7312'],
+    [/\bartiste interprete\b|\bauteur compositeur interprete\b/, '2652'],
     [/\b(boucher|charcutier|poissonnier|ecailler)\b/, '7511'],
     [/\b(boulanger|patissier|chocolatier|confiseur|glacier)\b/, '7512'],
     [/\b(cariste|conducteur de chariot)\b/, '8344'],
@@ -1398,24 +1447,24 @@ function main() {
     [/\b(juriste|notaire|huissier|commissaire de justice)\b/, '2619'],
     [/\b(architecte d interieur|decorateur)\b/, '3432'],
     [/\b(architecte)\b/, '2161'],
-    [/\b(traducteur|interprete)\b/, '2643'],
+    [/^(?!.*(artiste|compositeur|musicien|chanteur)).*\b(traducteur|interprete)\b/, '2643'],
     [/\b(journaliste|reporter|redacteur en chef)\b/, '2642'],
-    [/\b(auteur|ecrivain|scenariste|redacteur|copywriter)\b/, '2641'],
+    [/^(?!.*(assurance|sinistre|technique|industriel|produit|medical|reglementaire|marche|contrat|juridique)).*\b(auteur|ecrivain|scenariste|redacteur|copywriter)\b/, '2641'],
     [/\b(graphiste|infographiste|illustrateur|webdesigner|designer graphique)\b/, '2166'],
     [/\b(photographe)\b/, '3431'],
     [/\b(dj|disc jockey|musicien|chanteur|compositeur|chef d orchestre)\b/, '2652'],
     [/\b(comedien|acteur|cascadeur)\b/, '2655'],
     [/\b(cuisinier|pizzaiolo|crepier|rotisseur|commis de cuisine)\b/, '5120'],
     [/\b(chef de cuisine|chef cuisinier|second de cuisine)\b/, '3434'],
-    [/\b(serveur|garcon de cafe|chef de rang|sommelier)\b/, '5131'],
+    [/^(?!.*(administrateur|reseau|systeme|cloud|informatique)).*\b(serveur|garcon de cafe|chef de rang|sommelier)\b/, '5131'],
     [/\b(barman|barmaid|barista)\b/, '5132'],
     [/\b(coiffeur|barbier)\b/, '5141'],
     [/\b(estheticien|estheticienne|maquilleur|prothesiste ongulaire|tatoueur)\b/, '5142'],
-    [/\b(caissier|hote de caisse)\b/, '5230'],
+    [/^(?!.*(emballage|industriel|usine)).*\b(caissier|hote de caisse)\b/, '5230'],
     [/\b(operateur de saisie)\b/, '4132'],
     [/\b(secretaire medical)\b/, '3344'],
     [/\b(secretaire juridique|greffier)\b/, '3342'],
-    [/\b(secretaire)\b/, '4120'],
+    [/^(?!.*(general|redaction|etat|maire|syndicat|municipal|mairie|collectivite)).*\b(secretaire)\b/, '4120'],
     [/\b(acheteur)\b/, '3323'],
     [/\b(agent immobilier|negociateur immobilier|syndic)\b/, '3334'],
     [/\b(conducteur routier|chauffeur routier|chauffeur poids lourd)\b/, '8332'],
@@ -1434,13 +1483,33 @@ function main() {
     [/\b(agent de securite|vigile|garde du corps|cynophile)\b/, '5414'],
   ];
 
+  function isBannedIscoMatch(isco, normTitle, dpCode) {
+    if (isco === '3134' && !['H23', 'H27', 'F12'].includes(dpCode)) return true;
+    if (isco === '4412' && /facteur de percussions?/.test(normTitle)) return true;
+    if (isco === '3213' && /preparateur (au drive|de bateau|de commandes)/.test(normTitle)) return true;
+    if (isco === '2643' && /(artiste interprete|auteur compositeur interprete)/.test(normTitle)) return true;
+    if (isco === '2635' && /educateur canin/.test(normTitle)) return true;
+    if (isco === '2351' && /charge de methodes btp/.test(normTitle)) return true;
+    if (isco === '4120' && /(agent de maintenance en bureautique|operateur de tri)/.test(normTitle)) return true;
+    if (isco === '5221' && /formulateur/.test(normTitle)) return true;
+    if (isco === '6113' && /mecanicien en materiels motorises/.test(normTitle)) return true;
+    if (isco === '8342' && /charge de location d engins/.test(normTitle)) return true;
+    if (isco === '8332' && /conseiller vendeur de vehicules/.test(normTitle)) return true;
+    if (isco === '2522' && /(administrateur de l etat|administrateur de tournees)/.test(normTitle)) return true;
+    if (isco === '2511' && /(technicien.*irrigation|analyste.*performance sportive)/.test(normTitle)) return true;
+    if (isco === '5230' && /caissier.*emballage/.test(normTitle)) return true;
+    if (isco === '5131' && /administrateur de serveurs?/.test(normTitle)) return true;
+    if (isco === '7522' && /(directeur|conseiller) de cabinet/.test(normTitle)) return true;
+    return false;
+  }
+
   function matchIloForQuery(titleText, dpLabelText, dpCode, isCadre) {
     const cfg = DP_CONFIG[dpCode] || DP_CONFIG.M14;
     const normTitle = normalizeText(titleText);
 
     // 0. Check high-precision French occupation root rules on title first
     for (const [re, code] of EXACT_FR_ISCO_RULES) {
-      if (re.test(normTitle) && iloByCode.has(code)) {
+      if (re.test(normTitle) && iloByCode.has(code) && !isBannedIscoMatch(code, normTitle, dpCode)) {
         const ilo = iloByCode.get(code);
         return {
           iscoCode: code,
@@ -1463,13 +1532,13 @@ function main() {
     let bestPcs = null;
     let bestPcsSim = 0;
     for (const d of pcs2020Idx.docs) {
-      const allowed = isAllowed(d.meta.dominantIsco);
+      const domIsco = d.meta.dominantIsco;
+      if (!isAllowed(domIsco)) continue;
+      if (isBannedIscoMatch(domIsco, normTitle, dpCode)) continue;
       const sim = scoreQueryAgainstDoc(qToks, qAll, d, pcs2020Idx.idf);
-      if (!allowed && sim < 0.55) continue;
-      const adjSim = allowed ? sim : sim * 0.7;
-      if (adjSim > bestPcsSim) {
-        bestPcsSim = adjSim;
-        bestPcs = { ...d.meta, allowed, rawSim: sim };
+      if (sim > bestPcsSim) {
+        bestPcsSim = sim;
+        bestPcs = { ...d.meta, allowed: true, rawSim: sim };
       }
     }
 
@@ -1477,13 +1546,12 @@ function main() {
     let bestIsco = null;
     let bestIscoSim = 0;
     for (const d of iscoFrIdx.docs) {
-      const allowed = isAllowed(d.key);
+      if (!isAllowed(d.key)) continue;
+      if (isBannedIscoMatch(d.key, normTitle, dpCode)) continue;
       const sim = scoreQueryAgainstDoc(qToks, qAll, d, iscoFrIdx.idf);
-      if (!allowed && sim < 0.55) continue;
-      const adjSim = allowed ? sim : sim * 0.7;
-      if (adjSim > bestIscoSim) {
-        bestIscoSim = adjSim;
-        bestIsco = { ...d.meta, allowed, rawSim: sim };
+      if (sim > bestIscoSim) {
+        bestIscoSim = sim;
+        bestIsco = { ...d.meta, allowed: true, rawSim: sim };
       }
     }
 
@@ -1518,16 +1586,53 @@ function main() {
     };
   }
 
-  function matchInseeForRome(titleText, dpLabelText, dpCode, isCadre) {
+  const BLOCKED_FUZZY_PCS = new Set(['376A', '371A', '389B', '389C', '344C', '543C']);
+
+  function clampSalaryStruct(sal, floorBrut, ceilBrut) {
+    let brut = sal.salaryBrutAnnual;
+    if (floorBrut !== null && brut < floorBrut) brut = floorBrut;
+    if (ceilBrut !== null && brut > ceilBrut) brut = ceilBrut;
+    brut = Math.max(SMIC_BRUT_ANNUAL, Math.round(brut / 100) * 100);
+    const ratio = sal.isPublic ? 0.78 : sal.code.startsWith('3') ? 0.75 : 0.77;
+    let net = Math.max(SMIC_NET_ANNUAL, Math.round(brut * ratio));
+    if (net >= brut) net = brut - 1;
+    const minBrut = Math.max(SMIC_BRUT_ANNUAL, Math.round((brut * 0.78) / 100) * 100);
+    const maxBrut = Math.max(brut + 2400, Math.round((brut * 1.32) / 100) * 100);
+    return {
+      ...sal,
+      salaryBrutAnnual: brut,
+      salaryNetAnnual: net,
+      salaryRangeBrut: [Math.min(minBrut, brut), maxBrut],
+    };
+  }
+
+  function applySalaryBounds(sal, romeCode, dpCode) {
+    let floorBrut = null;
+    let ceilBrut = null;
+    if (dpCode === 'J12') floorBrut = 55000;
+    if (dpCode === 'C13') floorBrut = 45000;
+    if (romeCode === 'K1408') ceilBrut = 55000;
+    if (romeCode === 'M1305') ceilBrut = 65000;
+    if (romeCode === 'A1317') ceilBrut = 60000;
+    if (romeCode === 'D1504') ceilBrut = 85000;
+    if (romeCode === 'N2104') ceilBrut = 75000;
+    if (floorBrut !== null || ceilBrut !== null || sal.salaryBrutAnnual < SMIC_BRUT_ANNUAL || sal.salaryNetAnnual < SMIC_NET_ANNUAL || sal.salaryNetAnnual >= sal.salaryBrutAnnual) {
+      return clampSalaryStruct(sal, floorBrut, ceilBrut);
+    }
+    return sal;
+  }
+
+  function matchInseeForRome(titleText, dpLabelText, dpCode, isCadre, romeCode = '') {
     const cfg = DP_CONFIG[dpCode] || DP_CONFIG.M14;
     const normTitle = normalizeText(titleText);
 
     // Protect high-skill regulated medical/legal cadres from mismatched low-wage PCS labels
     if (dpCode === 'J11' && inseeSalaries.has('344A')) {
-      return { salary: inseeSalaries.get('344A'), direct: true };
+      return { salary: applySalaryBounds(inseeSalaries.get('344A'), romeCode, dpCode), direct: true };
     }
-    if (dpCode === 'J12' && /pharmacien/.test(normTitle) && inseeSalaries.has('344C')) {
-      return { salary: inseeSalaries.get('344C'), direct: true };
+    if (dpCode === 'J12') {
+      const base = inseeSalaries.get('344A') || inseeSalaries.get(cfg.defPcsCadre);
+      return { salary: applySalaryBounds(base, romeCode, dpCode), direct: false };
     }
 
     const titleToks = tokenize(titleText, false);
@@ -1541,6 +1646,7 @@ function main() {
     for (const d of inseeIdx.docs) {
       const code = d.key;
       const codeCadre = code.startsWith('3');
+      if (BLOCKED_FUZZY_PCS.has(code)) continue;
       if (code === '231A' || code === '232A') continue;
       if (!isDirector && /^23/.test(code)) continue;
       if (isCadre && !codeCadre && !/^23/.test(code)) continue;
@@ -1554,10 +1660,11 @@ function main() {
     }
 
     if (best && bestScore >= 0.28) {
-      return { salary: best, direct: true };
+      return { salary: applySalaryBounds(best, romeCode, dpCode), direct: true };
     }
-    const defCode = isCadre ? cfg.defPcsCadre : cfg.defPcs;
-    return { salary: inseeSalaries.get(defCode), direct: false };
+    let defCode = isCadre ? cfg.defPcsCadre : cfg.defPcs;
+    if (BLOCKED_FUZZY_PCS.has(defCode)) defCode = isCadre ? '372C' : '542A';
+    return { salary: applySalaryBounds(inseeSalaries.get(defCode), romeCode, dpCode), direct: false };
   }
 
   function matchBmoForQuery(queryText, dpCode) {
@@ -1630,6 +1737,24 @@ function main() {
 
   // 7.9 Generate ALL Remaining Official ROME 4.0 Fiches (100% of 1,923 ROME 4.0 codes covered!)
   const flagshipNormTitles = new Set(flagshipJobs.map((j) => normalizeText(j.title)));
+  const flagshipNormAliases = new Set();
+  const flagshipByRome = new Map();
+  for (const j of flagshipJobs) {
+    if (Array.isArray(j.aliases)) {
+      for (const a of j.aliases) {
+        const na = normalizeText(a);
+        if (na) flagshipNormAliases.add(na);
+      }
+    }
+    const rc = (j.romeCode || '').trim().toUpperCase();
+    if (rc) {
+      if (!flagshipByRome.has(rc)) flagshipByRome.set(rc, []);
+      flagshipByRome.get(rc).push({
+        title: j.title,
+        tokens: new Set(tokenize(j.title, true)),
+      });
+    }
+  }
   const flagshipIds = new Set(flagshipJobs.map((j) => j.id));
 
   // Pass 1: Build raw candidate entries for all non-duplicate ROME 4.0 codes
@@ -1641,6 +1766,8 @@ function main() {
   const bmoGroupCounts = new Map();
 
   let skippedTitleOverlap = 0;
+  let skippedAliasOverlap = 0;
+  let skippedTokenOverlap = 0;
   let romeInseeDirect = 0;
   let romeIloDirect = 0;
   let totalIndexedAppellations = 0;
@@ -1657,10 +1784,37 @@ function main() {
     const normClean = normalizeText(cleanTitle);
     const normRaw = normalizeText(rawTitle);
 
-    // Deduplicate ONLY if normalized title directly matches an existing flagship job's title
+    // Deduplicate if normalized title directly matches an existing flagship title
     if (flagshipNormTitles.has(normClean) || flagshipNormTitles.has(normRaw)) {
       skippedTitleOverlap++;
       continue;
+    }
+    // Deduplicate if flagship aliases already contain this normalized ROME title
+    if (flagshipNormAliases.has(normClean) || flagshipNormAliases.has(normRaw)) {
+      skippedAliasOverlap++;
+      continue;
+    }
+    // Deduplicate if same romeCode AND token overlap >= 0.67 with a flagship title
+    const sameRomeFlagships = flagshipByRome.get(code);
+    if (sameRomeFlagships && sameRomeFlagships.length > 0) {
+      const rToks = new Set(tokenize(cleanTitle, true));
+      let dupByOverlap = false;
+      if (rToks.size > 0) {
+        for (const f of sameRomeFlagships) {
+          if (f.tokens.size === 0) continue;
+          let inter = 0;
+          for (const t of rToks) if (f.tokens.has(t)) inter++;
+          const denom = Math.min(rToks.size, f.tokens.size);
+          if (denom > 0 && inter / denom >= 0.67) {
+            dupByOverlap = true;
+            break;
+          }
+        }
+      }
+      if (dupByOverlap) {
+        skippedTokenOverlap++;
+        continue;
+      }
     }
 
     const gdDp = gdDpByRome.get(code) || {};
@@ -1684,7 +1838,7 @@ function main() {
     if (usedIds.has(id)) id = `rome-${code.toLowerCase()}`;
     usedIds.add(id);
 
-    // Official France Travail appellations (top 8 cleanest distinct aliases -> 10,000+ indexed appellations!)
+    // Official France Travail appellations (top 8 cleanest distinct aliases; leave [] if none distinct)
     const rawApps = appellationsByRome.get(code) || [];
     const officialCodeCount = rawApps.length;
     const aliasSet = new Map(); // norm -> display
@@ -1703,10 +1857,6 @@ function main() {
       addAlias(a.court || a.long);
       if (aliasSet.size >= 8) break;
     }
-    if (aliasSet.size === 0) {
-      const fallbackAlias = (dpLabel || code).slice(0, 64).trim();
-      aliasSet.set(normalizeText(fallbackAlias) || code.toLowerCase(), fallbackAlias || code);
-    }
     const aliases = [...aliasSet.values()];
     totalIndexedAppellations += aliases.length;
 
@@ -1719,7 +1869,7 @@ function main() {
     // Cadre & education level detection from ROME `emploi_cadre` + official `acces_metier`
     const isCadre =
       r.emploi_cadre === 'O' ||
-      /\b(ingenieur|medecin|chirurgien|avocat|magistrat|directeur|architecte|pharmacien|veterinaire|chercheur|actuaire|expert comptable)\b/.test(normClean);
+      /\b(ingenieur|medecin|chirurgien|avocat|magistrat|directeur|architecte|pharmacien|veterinaire|chercheur|actuaire|expert comptable|sage femme|sexologue)\b/.test(normClean);
     const hasBac3Plus =
       isCadre ||
       /\b(bac\s*\+\s*[345678]|licence|master|doctorat|diplome d etat de docteur|ecole d ingenieur|ecole de commerce|niveau 6|niveau 7|niveau 8)\b/.test(normAcces);
@@ -1732,6 +1882,8 @@ function main() {
     else if (/\b(bts|dut|but|bac\s*\+\s*2|niveau 5)\b/.test(normAcces)) diplomaIdx = 3;
     else if (/\b(bac pro|baccalaureat|bp|brevet professionnel|niveau 4)\b/.test(normAcces)) diplomaIdx = 2;
     else if (/\b(cap|bep|titre professionnel|cqp|niveau 3)\b/.test(normAcces)) diplomaIdx = 1;
+    else if (/\b(sage femme|medecin|chirurgien|ingenieur|directeur|architecte|pharmacien|veterinaire|sexologue|actuaire)\b/.test(normClean)) diplomaIdx = 5;
+    else if (/\b(technicien|responsable|manager|expert|charge de|analyste|consultant)\b/.test(normClean)) diplomaIdx = 3;
     else diplomaIdx = 0;
 
     // Match ILO 2025 score & ISCO-08 code (title-first so definition boilerplate never overrides the métier!)
@@ -1741,7 +1893,7 @@ function main() {
     romeScoreByCode.set(code, cal.aiImpactShortTerm);
 
     // Match INSEE 2025/2024 salary
-    const inseeMatch = matchInseeForRome(finalTitle, dpLabel, dp, isCadre);
+    const inseeMatch = matchInseeForRome(finalTitle, dpLabel, dp, isCadre, code);
     if (inseeMatch.direct) romeInseeDirect++;
     const sal = inseeMatch.salary;
 
@@ -1750,14 +1902,26 @@ function main() {
     const bmoKey = bmo ? bmo.code : 'FALLBACK';
     bmoGroupCounts.set(bmoKey, (bmoGroupCounts.get(bmoKey) || 0) + 1);
 
-    // Build crisp French summary from real official France Travail definition + ILO 2025 note
-    let cleanDef = firstDef.replace(/\b([LDld])'\s+/g, "$1'").replace(/\s+/g, ' ').trim();
-    if (cleanDef.length > 165) {
-      cleanDef = cleanDef.slice(0, 162).replace(/\s+\S*$/, '') + '…';
+    // Build crisp French summary from real official France Travail definition (no duplicated ILO suffix!)
+    let cleanDef = firstDef
+      .replace(/\b([LDld])'\s+/g, "$1'")
+      .replace(/\s+/g, ' ')
+      .replace(/\barticipe\b/g, 'participe')
+      .trim();
+    if (cleanDef.length > 0) {
+      cleanDef = cleanDef[0].toUpperCase() + cleanDef.slice(1);
+    }
+    if (cleanDef.length > 220) {
+      const cut = cleanDef.slice(0, 220);
+      const lastPeriod = cut.lastIndexOf('.');
+      if (lastPeriod >= 80) {
+        cleanDef = cut.slice(0, lastPeriod + 1);
+      } else {
+        cleanDef = cut.replace(/\s+\S*$/, '') + '…';
+      }
     }
     if (!/[.!?…]$/.test(cleanDef)) cleanDef += '.';
-    const iloNote = ` Exposition IA OIT 2025 : ${cal.iloGradient} (score ${cal.iloScore2025.toFixed(2)}, ISCO ${iloMatch.iscoCode}).`;
-    const summary = `${cleanDef}${iloNote}`;
+    const summary = cleanDef;
 
     // PCS category label
     const pcsPrefix = sal.code.startsWith('3')
@@ -2089,7 +2253,7 @@ export const ROME_OFFICIAL_JOBS: JobEntry[] = RAW_ROME_ROWS.map((r) => ({
   const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
   console.log(`[ETL] Wrote ${path.relative(REPO_ROOT, calFilePath)} (${(calSize / 1024).toFixed(1)} KB raw / ${(calGz / 1024).toFixed(1)} KB gzip)`);
   console.log(`[ETL] Wrote ${path.relative(REPO_ROOT, romeFilePath)} (${(romeSize / 1024).toFixed(1)} KB raw / ${(romeGz / 1024).toFixed(1)} KB gzip)`);
-  console.log(`[ETL] Skipped ${skippedTitleOverlap} ROME codes already covered by identical flagship titles.`);
+  console.log(`[ETL] Skipped ${skippedTitleOverlap} (title) + ${skippedAliasOverlap} (alias) + ${skippedTokenOverlap} (same-ROME token>=0.67) = ${skippedTitleOverlap + skippedAliasOverlap + skippedTokenOverlap} ROME codes already covered by flagship jobs.`);
   console.log(`[ETL] Stats:`, JSON.stringify(stats, null, 2));
   console.log(`[ETL] Build finished in ${elapsed}s. Running strict validation suite...`);
 
@@ -2188,7 +2352,6 @@ function validateGeneratedDataset() {
       !j.diplomaLabel ||
       !j.sourceNote ||
       !Array.isArray(j.aliases) ||
-      j.aliases.length === 0 ||
       !Array.isArray(j.tasksAtRisk) ||
       j.tasksAtRisk.length === 0 ||
       !Array.isArray(j.humanStrengths) ||

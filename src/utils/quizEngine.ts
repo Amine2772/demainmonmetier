@@ -521,6 +521,16 @@ function scoreCandidateJob(
     score += 4;
   }
 
+  // 8. Légère préférence pour les fiches phares et les métiers qui recrutent (>= 500/an)
+  if (!job.id.startsWith('rome-')) {
+    score += 10;
+  }
+  if (job.annualOpenings >= 500) {
+    score += 6;
+  } else {
+    score -= 10;
+  }
+
   return score;
 }
 
@@ -551,17 +561,25 @@ function pickTopRecommendedJobs(
 
   const selected: JobEntry[] = [];
   const usedIds = new Set<string>();
+  const usedRomeCodes = new Set<string>();
+  const usedIscoPrefixes = new Set<string>();
   const sectorCounts = new Map<SectorId, number>();
 
-  // Premier passage : max 2 métiers d'un même secteur pour offrir des pistes variées
+  // Premier passage : dédoublonnage ROME/ISCO-4 + max 2 métiers d'un même secteur
   for (const item of ranked) {
     if (selected.length >= 3) break;
     if (usedIds.has(item.job.id)) continue;
+    const romeKey = item.job.romeCode.trim().toUpperCase();
+    const iscoKey = item.job.iscoCode ? item.job.iscoCode.trim().slice(0, 4) : '';
+    if (romeKey && usedRomeCodes.has(romeKey)) continue;
+    if (iscoKey && usedIscoPrefixes.has(iscoKey)) continue;
     const count = sectorCounts.get(item.job.sector) ?? 0;
     if (count >= 2) continue;
 
     selected.push(item.job);
     usedIds.add(item.job.id);
+    if (romeKey) usedRomeCodes.add(romeKey);
+    if (iscoKey) usedIscoPrefixes.add(iscoKey);
     sectorCounts.set(item.job.sector, count + 1);
   }
 

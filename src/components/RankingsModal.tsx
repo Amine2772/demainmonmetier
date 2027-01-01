@@ -40,6 +40,7 @@ export function RankingsModal({ mode, onClose, jobs, onSelectJob }: RankingsModa
 
   const rankedJobs = useMemo(() => {
     if (!mode) return [];
+    const isFlagship = (j: JobEntry) => !j.id.startsWith('rome-');
     const copy = [...jobs];
     if (mode === 'risk') {
       copy.sort((a, b) => {
@@ -48,20 +49,39 @@ export function RankingsModal({ mode, onClose, jobs, onSelectJob }: RankingsModa
             ? b.aiImpactShortTerm - a.aiImpactShortTerm
             : b.aiImpactLongTerm - a.aiImpactLongTerm;
         if (diff !== 0) return diff;
-        return b.aiImpactLongTerm - a.aiImpactLongTerm;
+        if (b.aiImpactLongTerm !== a.aiImpactLongTerm) {
+          return b.aiImpactLongTerm - a.aiImpactLongTerm;
+        }
+        const flagDiff = Number(isFlagship(b)) - Number(isFlagship(a));
+        if (flagDiff !== 0) return flagDiff;
+        return b.annualOpenings - a.annualOpenings;
       });
     } else {
       copy.sort((a, b) => {
+        const aMajor = isFlagship(a) || a.annualOpenings >= 500;
+        const bMajor = isFlagship(b) || b.annualOpenings >= 500;
+        if (aMajor !== bMajor) return aMajor ? -1 : 1;
         if (a.aiImpactLongTerm !== b.aiImpactLongTerm) {
           return a.aiImpactLongTerm - b.aiImpactLongTerm;
         }
         if (a.aiImpactShortTerm !== b.aiImpactShortTerm) {
           return a.aiImpactShortTerm - b.aiImpactShortTerm;
         }
+        const flagDiff = Number(isFlagship(b)) - Number(isFlagship(a));
+        if (flagDiff !== 0) return flagDiff;
         return b.annualOpenings - a.annualOpenings;
       });
     }
-    return copy.slice(0, 30);
+    const seenRome = new Set<string>();
+    const deduped: JobEntry[] = [];
+    for (const job of copy) {
+      const key = job.romeCode || job.id;
+      if (seenRome.has(key)) continue;
+      seenRome.add(key);
+      deduped.push(job);
+      if (deduped.length >= 30) break;
+    }
+    return deduped;
   }, [jobs, mode, horizon]);
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {

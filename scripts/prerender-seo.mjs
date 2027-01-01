@@ -63,6 +63,70 @@ function formatImpactType(impactType) {
   }
 }
 
+function normalizeText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function buildJobsLookup(jobs) {
+  const exactMap = new Map();
+  const aliasMap = new Map();
+  const entries = [];
+
+  for (const job of jobs) {
+    const normTitle = normalizeText(job.title);
+    const normId = normalizeText(job.id);
+    if (normTitle && !exactMap.has(normTitle)) exactMap.set(normTitle, job);
+    if (normId && !exactMap.has(normId)) exactMap.set(normId, job);
+    const aliases = Array.isArray(job.aliases) ? job.aliases : [];
+    for (const alias of aliases) {
+      const normAlias = normalizeText(alias);
+      if (normAlias && !aliasMap.has(normAlias)) aliasMap.set(normAlias, job);
+    }
+    entries.push({ job, normTitle });
+  }
+
+  return { exactMap, aliasMap, entries };
+}
+
+function getValidSaferTransitions(job, lookup) {
+  if (!Array.isArray(job.saferTransitions) || job.saferTransitions.length === 0) {
+    return [];
+  }
+
+  const seen = new Set([job.id]);
+  const valid = [];
+
+  for (const label of job.saferTransitions) {
+    const targetNorm = normalizeText(label);
+    if (!targetNorm) continue;
+
+    let match = lookup.exactMap.get(targetNorm);
+    if (!match || match.id === job.id) {
+      match = lookup.aliasMap.get(targetNorm);
+    }
+    if (!match || match.id === job.id) {
+      match = lookup.entries.find(
+        (entry) =>
+          !seen.has(entry.job.id) &&
+          entry.normTitle &&
+          (entry.normTitle.includes(targetNorm) || targetNorm.includes(entry.normTitle))
+      )?.job;
+    }
+
+    if (match && !seen.has(match.id) && match.aiImpactShortTerm < job.aiImpactShortTerm) {
+      seen.add(match.id);
+      valid.push(match.title);
+    }
+  }
+
+  return valid;
+}
+
 function formatListSentence(items) {
   if (!Array.isArray(items) || items.length === 0) return '';
   if (items.length === 1) return items[0];
@@ -183,7 +247,7 @@ function buildJsonLd(job, canonicalUrl) {
   };
 }
 
-function buildNoscriptHtml(job, sectorLabel) {
+function buildNoscriptHtml(job, sectorLabel, validTransitions) {
   const brut = formatEuro(job.salaryBrutAnnual);
   const net = formatEuro(job.salaryNetAnnual);
   const rangeMin = formatEuro(job.salaryRangeBrut[0]);
@@ -192,8 +256,8 @@ function buildNoscriptHtml(job, sectorLabel) {
 
   const tasksHtml = job.tasksAtRisk.map((task) => `<li>${escapeHtml(task)}</li>`).join('\n            ');
   const strengthsHtml = job.humanStrengths.map((strength) => `<li>${escapeHtml(strength)}</li>`).join('\n            ');
-  const transitionsHtml = Array.isArray(job.saferTransitions) && job.saferTransitions.length > 0
-    ? `\n        <section>\n          <h2>Pistes de transition</h2>\n          <ul>\n            ${job.saferTransitions.map((t) => `<li>${escapeHtml(t)}</li>`).join('\n            ')}\n          </ul>\n        </section>`
+  const transitionsHtml = Array.isArray(validTransitions) && validTransitions.length > 0
+    ? `\n        <section>\n          <h2>Pistes de transition</h2>\n          <ul>\n            ${validTransitions.map((t) => `<li>${escapeHtml(t)}</li>`).join('\n            ')}\n          </ul>\n        </section>`
     : '';
 
   return `<noscript>
@@ -230,7 +294,7 @@ function buildNoscriptHtml(job, sectorLabel) {
     </noscript>`;
 }
 
-function renderJobHtml(template, job, sectorLabel) {
+function renderJobHtml(template, job, sectorLabel, validTransitions) {
   const canonicalUrl = `${SITE_URL}/metier/${job.id}`;
   const brut = formatEuro(job.salaryBrutAnnual);
   const net = formatEuro(job.salaryNetAnnual);
@@ -249,7 +313,7 @@ function renderJobHtml(template, job, sectorLabel) {
   const escapedCanonical = escapeHtml(canonicalUrl);
 
   const jsonLdScript = `    <script type="application/ld+json">${safeJsonLd(buildJsonLd(job, canonicalUrl))}</script>`;
-  const noscriptBlock = buildNoscriptHtml(job, sectorLabel);
+  const noscriptBlock = buildNoscriptHtml(job, sectorLabel, validTransitions);
 
   let html = template;
 
@@ -316,6 +380,7 @@ async function main() {
     readFile(path.join(DIST_DIR, 'index.html'), 'utf8'),
   ]);
 
+  const lookup = buildJobsLookup(jobs);
   const seenIds = new Set();
   for (const job of jobs) {
     if (!job.id || seenIds.has(job.id)) {
@@ -325,7 +390,8 @@ async function main() {
 
     const outDir = path.join(DIST_DIR, 'metier', job.id);
     await mkdir(outDir, { recursive: true });
-    const html = renderJobHtml(template, job, getSectorLabel(job.sector));
+    const validTransitions = getValidSaferTransitions(job, lookup);
+    const html = renderJobHtml(template, job, getSectorLabel(job.sector), validTransitions);
     await writeFile(path.join(outDir, 'index.html'), html, 'utf8');
   }
 

@@ -70,6 +70,14 @@ function formatEuroThin(value: number): string {
   return `${digits}\u202F€`;
 }
 
+function shortenDiplomaLabel(label: string): string {
+  return label
+    .replace(/\s*\/\s*Formation terrain/i, '')
+    .replace(/\s*\/\s*Titre pro/i, '')
+    .replace(/Sans diplôme requis/i, 'Sans diplôme')
+    .trim();
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -251,7 +259,7 @@ function drawQuizStoryCanvas(result: QuizResult, horizon: 'short' | 'long'): HTM
   ctx.font = `800 32px ${FONT_DISPLAY}`;
   ctx.fillText('DemainMonMétier', padX + logoSize + 18, headerY + logoSize / 2 + 1);
 
-  const horizonPill = isShort ? 'HORIZON 2026–2028' : 'HORIZON 2030–2035';
+  const horizonPill = isShort ? 'HORIZON 2027' : 'HORIZON 2035';
   ctx.font = `700 20px ${FONT_BODY}`;
   const pillW = ctx.measureText(horizonPill).width + 38;
   const pillH = 46;
@@ -486,21 +494,25 @@ function drawQuizStoryCanvas(result: QuizResult, horizon: 'short' | 'long'): HTM
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = DARK_PALETTE.ink;
-    ctx.font = `800 31px ${FONT_DISPLAY}`;
+    const isLongRecTitle = job.title.length > 48;
+    const recTitleSize = isLongRecTitle ? 25 : 31;
+    const recTitleLineH = isLongRecTitle ? 31 : 38;
+    ctx.font = `800 ${recTitleSize}px ${FONT_DISPLAY}`;
     const titleLines = wrapText(ctx, job.title, Math.max(240, maxTitleW), 2);
     titleLines.forEach((line, lIdx) => {
-      ctx.fillText(line, textX, cy + 60 + lIdx * 38);
+      ctx.fillText(line, textX, cy + 58 + lIdx * recTitleLineH);
     });
 
-    const metaY = cy + (titleLines.length > 1 ? 138 : 108);
+    const metaY = cy + (titleLines.length > 1 ? 132 : 106);
     ctx.fillStyle = DARK_PALETTE.inkMuted;
     ctx.font = `500 22px ${FONT_BODY}`;
     const maxMetaW = rec.salaryDeltaAnnual > 0
       ? Math.max(220, Math.min(maxTitleW, rightX - textX - 270))
       : Math.max(240, maxTitleW);
+    const shortDiploma = shortenDiplomaLabel(job.diplomaLabel);
     const metaStr = truncateToWidth(
       ctx,
-      `${getSectorLabel(job.sector)} · ${job.diplomaLabel}`,
+      `${getSectorLabel(job.sector)} · ${shortDiploma}`,
       maxMetaW
     );
     ctx.fillText(metaStr, textX, metaY);

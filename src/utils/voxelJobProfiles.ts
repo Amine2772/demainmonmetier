@@ -101,6 +101,26 @@ function matchArchetype(job: JobEntry): {
   propVariant: string;
 } {
   const key = normalize(`${job.id} ${job.title}`);
+  const rome = (job.romeCode || '').toUpperCase();
+  const rome3 = rome.slice(0, 3);
+  const rome1 = rome.slice(0, 1);
+
+  // Explicit high-priority overrides for known polysemous titles
+  if (/(administrateur-de-serveurs|administrateur de serveurs|architecte-iot|architecte iot|architecte-base-de-donnees|architecte.*base de donnees|architecte.*multimedias)/.test(key)) {
+    return { archetype: 'dev-tech', propVariant: 'laptop-desk' };
+  }
+  if (/(monteur-de-reseaux-electriques|monteur.*reseaux electriques|architecte-du-patrimoine|architecte du patrimoine)/.test(key)) {
+    return { archetype: 'electricien-btp', propVariant: 'electrical-panel' };
+  }
+  if (/(transporteur-de-produits-de-sante|transporteur.*produits de sante)/.test(key)) {
+    return { archetype: 'transport-logistique', propVariant: 'pallet-boxes' };
+  }
+  if (/(directeur-de-l-environnement-de-travail|directeur.*environnement de travail)/.test(key)) {
+    return { archetype: 'commerce-services', propVariant: 'presentation-easel' };
+  }
+  if (rome === 'H2108' || rome === 'H3303') {
+    return { archetype: 'industrie-energie', propVariant: 'control-console' };
+  }
 
   // Specific iconic jobs first
   if (/(electricien|electrotech|domoticien|eclaireur|fibre-optique|fibre optique)/.test(key)) {
@@ -130,13 +150,16 @@ function matchArchetype(job: JobEntry): {
     return { archetype: 'sante-medical', propVariant: 'ecg-cart' };
   }
   if (
-    /(serveur|barman|barista|sommelier|maitre-d|maitre d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide|concierge-hotel|concierge d|majordome|bagagiste|valet de chambre|femme de chambre|garcon de cafe|employe d etage|employe de salle|chef de rang|hotesse d accueil)/.test(
+    !/(administrateur|systeme|reseau|cloud|informatique)/.test(key) &&
+    /(\bserveur(?!s)\b|barman|barista|sommelier|maitre-d|maitre d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide|concierge-hotel|concierge d|majordome|bagagiste|valet de chambre|femme de chambre|garcon de cafe|employe d etage|employe de salle|chef de rang|hotesse d accueil)/.test(
       key
     )
   ) {
     return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
   }
   if (
+    rome !== 'H2108' &&
+    rome !== 'H3303' &&
     !/(cuisiniste|vendeur de cuisine|poseur de cuisine|installateur de cuisine|concepteur de cuisine|equipement de cuisine|materiel de cuisine|meuble de cuisine)/.test(
       key
     ) &&
@@ -150,9 +173,10 @@ function matchArchetype(job: JobEntry): {
     return { archetype: 'commerce-services', propVariant: 'presentation-easel' };
   }
   if (
-    /(comptable|auditeur|controleur-gestion|banquier|finance|actuaire|tresorier|credit|patrimoine|assureur|commissaire-aux-comptes|trader|consultant-strategie|copropriete|promoteur-immobilier|back-office-banque|charge-affaires-entreprises|inspecteur-impots)/.test(
+    /(comptable|auditeur|controleur-gestion|banquier|finance|actuaire|tresorier|credit|assureur|commissaire-aux-comptes|trader|consultant-strategie|copropriete|promoteur-immobilier|back-office-banque|charge-affaires-entreprises|inspecteur-impots)/.test(
       key
-    )
+    ) ||
+    (/(patrimoine)/.test(key) && !/(architecte|batiment|monument|culture)/.test(key))
   ) {
     return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
   }
@@ -165,16 +189,22 @@ function matchArchetype(job: JobEntry): {
   if (/(nucleaire|soudeur|maintenance|energie|industriel|aerospatial|chimiste|robotique|automatisme|centrale-energie|controleur-technique-auto|technicien-usinage|operateur-production|ingenieur-hse|eolien|solaire)/.test(key)) {
     return { archetype: 'industrie-energie', propVariant: 'control-console' };
   }
-  if (/(agriculteur|paysagiste|forestier|environnement|fleuriste|viticulteur|apiculteur|jardinier|agronome|eleveur)/.test(key)) {
+  if (
+    /(agriculteur|paysagiste|forestier|fleuriste|viticulteur|apiculteur|jardinier|agronome|eleveur)/.test(key) ||
+    (/(environnement)/.test(key) && !/(environnement de travail|environnement-de-travail)/.test(key))
+  ) {
     return { archetype: 'agriculture-env', propVariant: 'harvest-crate' };
   }
   if (/(redacteur|copywriter|createur-contenu|realisateur|cadreur|comedien|musicien|animateur-radio|styliste|designer-3d|consultant-seo|directeur-artistique)/.test(key)) {
     return { archetype: 'creatif-media', propVariant: 'studio-desk' };
   }
   if (
-    /(architecte-cloud|developpeur|data-engineer|data-scientist|data-analyst|cyber|devops|informatique|logiciel|web|cloud|reseau|systeme|\bia\b|machine-learning|produit|scrum|game-designer|erp|\bqa\b|chef-de-projet-technique)/.test(
+    rome3 === 'M18' ||
+    /(architecte-cloud|developpeur|data-engineer|data-scientist|data-analyst|cyber|devops|informatique|logiciel|web|cloud|systeme|\bia\b|machine-learning|scrum|game-designer|erp|\bqa\b|chef-de-projet-technique)/.test(
       key
-    )
+    ) ||
+    (/(reseau)/.test(key) && !/(electrique|eau|gaz|chaleur|transport|route|ferroviaire)/.test(key)) ||
+    (/(produit)/.test(key) && !/(transporteur|chauffeur|livreur|alimentaire|chimique|sante|pharmaceutique|agricole)/.test(key))
   ) {
     return { archetype: 'dev-tech', propVariant: 'laptop-desk' };
   }
@@ -188,9 +218,6 @@ function matchArchetype(job: JobEntry): {
 
   // Fallback by official ROME 4.0 domain prefix (A–N) so all 1,900+ ROME fiches get a fitting archetype
   // Note: 'chef-toque' (via propVariant: 'chef-stove') is strictly restricted to culinary ROME codes (G16, D1101–D1104).
-  const rome = (job.romeCode || '').toUpperCase();
-  const rome3 = rome.slice(0, 3);
-  const rome1 = rome.slice(0, 1);
 
   if (rome3 === 'G16' || rome === 'D1101' || rome === 'D1102' || rome === 'D1103' || rome === 'D1104') {
     return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };

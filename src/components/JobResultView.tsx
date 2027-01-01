@@ -123,6 +123,35 @@ export function JobResultView({
   const netMonthly = Math.round(job.salaryNetAnnual / 12);
   const affiliateOffers = useMemo(() => getAffiliateOffersForJob(job), [job]);
 
+  const lookupIndex = useMemo(() => {
+    const exact = new Map<string, JobEntry[]>();
+    const entries: Array<{ job: JobEntry; normTitle: string; normAliases: string[] }> = [];
+
+    const pushExact = (key: string, candidate: JobEntry) => {
+      if (!key) return;
+      const list = exact.get(key);
+      if (list) {
+        list.push(candidate);
+      } else {
+        exact.set(key, [candidate]);
+      }
+    };
+
+    for (const candidate of allJobs) {
+      const normTitle = normalize(candidate.title);
+      const normId = normalize(candidate.id);
+      const normAliases = candidate.aliases.map(normalize).filter(Boolean);
+      pushExact(normTitle, candidate);
+      if (normId !== normTitle) pushExact(normId, candidate);
+      for (const alias of normAliases) {
+        pushExact(alias, candidate);
+      }
+      entries.push({ job: candidate, normTitle, normAliases });
+    }
+
+    return { exact, entries };
+  }, [allJobs]);
+
   // Pick 3 safer & well-paid jobs (strictly lower AI exposure, preferring higher salary)
   const saferJobs = useMemo(() => {
     const picked: JobEntry[] = [];
@@ -141,19 +170,15 @@ export function JobResultView({
     const matchedTransitions: JobEntry[] = [];
     for (const label of job.saferTransitions) {
       const targetNorm = normalize(label);
-      const match =
-        allJobs.find(
-          (c) =>
-            !seen.has(c.id) &&
-            (normalize(c.title) === targetNorm || normalize(c.id) === targetNorm)
-        ) ??
-        allJobs.find(
-          (c) =>
-            !seen.has(c.id) &&
-            (normalize(c.title).includes(targetNorm) ||
-              targetNorm.includes(normalize(c.title)) ||
-              c.aliases.some((a) => normalize(a) === targetNorm))
-        );
+      const exactMatches = lookupIndex.exact.get(targetNorm);
+      let match = exactMatches?.find((c) => !seen.has(c.id));
+      if (!match) {
+        match = lookupIndex.entries.find(
+          (entry) =>
+            !seen.has(entry.job.id) &&
+            (entry.normTitle.includes(targetNorm) || targetNorm.includes(entry.normTitle))
+        )?.job;
+      }
       if (match && match.aiImpactShortTerm < job.aiImpactShortTerm) {
         matchedTransitions.push(match);
       }
@@ -213,7 +238,7 @@ export function JobResultView({
     }
 
     return picked.slice(0, 3);
-  }, [job, allJobs]);
+  }, [job, allJobs, lookupIndex]);
 
   const handleScrollToDatabase = () => {
     const el = document.getElementById('database-explorer');
@@ -342,6 +367,7 @@ export function JobResultView({
                   onKeyDown={handleKeyDown}
                   placeholder="Chercher un métier..."
                   aria-label="Changer de métier"
+                  title={job.title}
                   autoComplete="off"
                 />
               </div>
@@ -506,6 +532,9 @@ export function JobResultView({
 
           {/* Verdict Line */}
           <div className="obs-result-verdict" key={`${job.id}-${horizon}`}>
+            {job.title.length >= 50 && (
+              <p className="obs-result-verdict__long-title">{job.title}</p>
+            )}
             <h1 className="obs-result-verdict__title">
               <span className="sr-only">
                 {job.title} : {activePct} %{' '}

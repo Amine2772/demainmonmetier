@@ -25,9 +25,21 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [isCompactPlaceholder, setIsCompactPlaceholder] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 420px)').matches : false
+  );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listboxId = useId();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 420px)');
+    const update = (e: MediaQueryListEvent) => setIsCompactPlaceholder(e.matches);
+    setIsCompactPlaceholder(mq.matches);
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const results = useMemo(() => {
     const trimmed = query.trim();
@@ -147,7 +159,7 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
               id="hero-job-search"
               type="text"
               className="sticker-input"
-              placeholder="Ex : Développeur, Infirmier…"
+              placeholder={isCompactPlaceholder ? 'Rechercher un métier…' : 'Ex : Développeur, Infirmier…'}
               value={query}
               autoComplete="off"
               spellCheck={false}

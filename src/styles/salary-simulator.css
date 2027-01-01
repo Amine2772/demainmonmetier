@@ -482,6 +482,10 @@
     flex: 1 1 100%;
   }
 
+  .sal-sim__input {
+    min-height: 44px;
+  }
+
   .sal-sim__reset-btn {
     margin-left: 0;
   }
