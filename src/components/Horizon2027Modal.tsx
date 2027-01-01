@@ -160,10 +160,12 @@ export function Horizon2027Modal({
               {visibleJobs.map((job, idx) => {
                 const mainSalary =
                   salaryMode === 'brut' ? job.salaryBrutAnnual : job.salaryNetAnnual;
+                const unitLabel = salaryMode === 'brut' ? 'brut / an' : 'net / an';
+                const netMonthly = Math.round(job.salaryNetAnnual / 12);
                 const altSalary =
                   salaryMode === 'brut'
-                    ? `${formatEuro(job.salaryNetAnnual)} net`
-                    : `${formatEuro(job.salaryBrutAnnual)} brut`;
+                    ? `${formatEuro(job.salaryNetAnnual)} net / an · ≈ ${formatEuro(netMonthly)}/mois`
+                    : `${formatEuro(job.salaryBrutAnnual)} brut / an · ≈ ${formatEuro(netMonthly)} net/mois`;
 
                 return (
                   <li
@@ -178,7 +180,8 @@ export function Horizon2027Modal({
                     >
                       <span className="obs-horizon-row__salary">
                         <span className="obs-horizon-row__salary-main">
-                          {formatEuro(mainSalary)}
+                          {formatEuro(mainSalary)}{' '}
+                          <span className="obs-horizon-row__salary-unit">{unitLabel}</span>
                         </span>
                         <span className="obs-horizon-row__salary-sub">{altSalary}</span>
                       </span>

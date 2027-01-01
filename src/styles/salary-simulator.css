@@ -221,7 +221,7 @@
   justify-content: space-between;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--color-ink-subtle, #8b857b);
+  color: var(--color-ink-subtle, #5f5a52);
   font-variant-numeric: tabular-nums;
 }
 
@@ -413,6 +413,45 @@
   .sal-sim__slider::-moz-range-thumb,
   .sal-sim__duel-btn {
     transition: none;
+  }
+}
+
+/* Touch ergonomics <= 768px */
+@media (max-width: 768px) {
+  .sal-sim__toggle-btn,
+  .sal-sim__duel-btn,
+  .sal-sim__reset-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sal-sim__slider {
+    height: 44px;
+    background: linear-gradient(
+      to right,
+      var(--color-royal, #1d4ed8) 0%,
+      var(--color-royal, #1d4ed8) var(--sal-progress, 30%),
+      var(--color-tan-highlight, #efe6d5) var(--sal-progress, 30%),
+      var(--color-tan-highlight, #efe6d5) 100%
+    ) center / 100% 8px no-repeat;
+  }
+
+  .sal-sim__slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sal-sim__slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sal-sim__slider::-moz-range-track {
+    height: 8px;
+    border-radius: var(--radius-pill, 9999px);
+    background: transparent;
   }
 }
 

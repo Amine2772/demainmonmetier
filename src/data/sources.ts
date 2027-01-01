@@ -27,12 +27,12 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
     url: 'https://www.insee.fr/fr/statistiques/8275639',
   },
   {
-    id: 'smic-2026',
+    id: 'smic-2027',
     name: 'Salaire minimum interprofessionnel de croissance (SMIC)',
     institution: 'INSEE / Ministère du Travail',
-    year: 2026,
+    year: 2027,
     description:
-      'Plancher légal horaire, mensuel et annuel en brut et net sur la base de 35 heures hebdomadaires (12,51 € brut/h en fin 2026).',
+      'Plancher légal horaire, mensuel et annuel en brut et net sur la base de 35 heures hebdomadaires (en vigueur depuis déc. 2026, inchangé au 1er janv. 2027 : 12,51 €/h brut, 1 897,35 €/mois brut).',
     url: 'https://www.insee.fr/fr/statistiques/1375188',
   },
   {
@@ -109,7 +109,7 @@ export const FRANCE_BENCHMARKS: FranceBenchmarks = {
   highReplacementRiskIloPct: '5 à 10 %',
   franceHighExposureSharePct: 17.4,
   sourceSummary:
-    'Salaires EQTP secteur privé INSEE 2025, SMIC fin 2026 (12,51 €/h brut), besoins annuels DARES / France Stratégie « Les Métiers en 2030 », exposition IA FMI 2024 / OCDE / OIT 2025.',
+    'Salaires EQTP secteur privé INSEE 2025, SMIC 2027 (en vigueur depuis déc. 2026, inchangé au 1er janv. 2027 : 12,51 €/h brut, 1 897,35 €/mois brut), besoins annuels DARES / France Stratégie « Les Métiers en 2030 », exposition IA FMI 2024 / OCDE / OIT 2025.',
 };
 
 export const POPULAR_JOB_IDS: string[] = [

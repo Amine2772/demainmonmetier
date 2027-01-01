@@ -303,10 +303,7 @@ export function SalarySimulator({
             {`Salaire exposé à l’IA (${activePct}\u202F%)`}
           </span>
           <div className="sal-sim__figure-row">
-            <span
-              key={`brut-${exposedBrutAnnual}-${activePct}`}
-              className={`sal-sim__figure sal-sim__figure--${tone}`}
-            >
+            <span className={`sal-sim__figure sal-sim__figure--${tone}`}>
               {`${formatNumberThin(exposedBrutAnnual)}\u202F€\u202F/\u202Fan brut`}
             </span>
           </div>
@@ -331,7 +328,6 @@ export function SalarySimulator({
 
             <div className="sal-sim__figure-row">
               <span
-                key={`diff-${netMonthlyDiff}-${topSaferJob.id}`}
                 className={`sal-sim__figure ${
                   netMonthlyDiff >= 0
                     ? 'sal-sim__figure--safe'

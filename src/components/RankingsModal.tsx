@@ -125,7 +125,7 @@ export function RankingsModal({ mode, onClose, jobs, onSelectJob }: RankingsModa
                 Futur (2030–2035)
               </button>
             </div>
-            <span style={{ fontSize: '0.8rem', color: '#71717A', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.8rem', color: '#52525B', fontWeight: 600 }}>
               Top 30 · Cliquez sur un métier pour le détail
             </span>
           </div>
@@ -187,10 +187,11 @@ export function RankingsModal({ mode, onClose, jobs, onSelectJob }: RankingsModa
 
                     <span className="obs-rank-row__salaries">
                       <span className="obs-rank-row__brut">
-                        {formatEuro(job.salaryBrutAnnual)} brut
+                        {formatEuro(job.salaryBrutAnnual)} brut / an
                       </span>
                       <span className="obs-rank-row__net">
-                        {formatEuro(job.salaryNetAnnual)} net / an
+                        {formatEuro(job.salaryNetAnnual)} net / an · ≈{' '}
+                        {formatEuro(Math.round(job.salaryNetAnnual / 12))}/mois
                       </span>
                     </span>
                   </button>

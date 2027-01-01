@@ -9,7 +9,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SITE_URL = 'https://demainmonmetier.vercel.app';
-const LASTMOD = '2027-01-01';
+const LASTMOD = new Date().toISOString().slice(0, 10);
 const NBSP = '\u00a0';
 
 const frNumber = new Intl.NumberFormat('fr-FR');
@@ -32,7 +32,20 @@ function escapeHtml(value) {
 }
 
 function safeJsonLd(data) {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function truncateAtWord(text, maxLen) {
+  if (text.length <= maxLen) return text;
+  const sliced = text.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = lastSpace > Math.floor(maxLen * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[,;:.\-–—\s]+$/, '')}…`;
 }
 
 function formatImpactType(impactType) {
@@ -127,10 +140,10 @@ function buildJsonLd(job, canonicalUrl) {
           },
           {
             '@type': 'Question',
-            name: `Quel est le salaire moyen d’un ${job.title} en France ?`,
+            name: `Quel est le salaire moyen pour le métier de ${job.title} en France ?`,
             acceptedAnswer: {
               '@type': 'Answer',
-              text: `Le salaire moyen officiel d’un ${job.title} en France est de ${brut} brut/an (environ ${net} net/an), avec une fourchette indicative comprise entre ${rangeMin} et ${rangeMax} brut/an. On compte environ ${openings} recrutements par an.`,
+              text: `Le salaire moyen officiel pour le métier de ${job.title} en France est de ${brut} brut/an (environ ${net} net/an), avec une fourchette indicative comprise entre ${rangeMin} et ${rangeMax} brut/an. On compte environ ${openings} recrutements par an.`,
             },
           },
           {
@@ -200,8 +213,13 @@ function renderJobHtml(template, job, sectorLabel) {
   const net = formatEuro(job.salaryNetAnnual);
   const openings = formatNumber(job.annualOpenings);
 
-  const title = `${job.title}${NBSP}: ${job.aiImpactShortTerm}${NBSP}% exposé à l’IA en 2027 (${job.aiImpactLongTerm}${NBSP}% en 2035) | DemainMonMétier`;
-  const description = `${job.title} en France${NBSP}: ${job.aiImpactShortTerm}${NBSP}% des tâches exposées à l’IA en 2026–2028 (${job.aiImpactLongTerm}${NBSP}% d’ici 2035). Salaire moyen officiel${NBSP}: ${brut} brut/an (${net} net/an), ${openings} recrutements/an.`;
+  const shortTitle = job.title.split(' / ')[0].trim();
+  const titleSuffix = `${NBSP}: ${job.aiImpactShortTerm}${NBSP}% IA | DemainMonMétier`;
+  const maxJobTitleLen = Math.max(12, 65 - titleSuffix.length);
+  const title = `${truncateAtWord(shortTitle, maxJobTitleLen)}${titleSuffix}`;
+
+  const rawDescription = `${shortTitle} (${job.aiImpactShortTerm}${NBSP}% IA en 2027, ${job.aiImpactLongTerm}${NBSP}% en 2035). Salaire${NBSP}: ${brut} brut/an (${net} net/an), ${openings} recrutements/an en France.`;
+  const description = truncateAtWord(rawDescription, 155);
 
   const escapedTitle = escapeHtml(title);
   const escapedDescription = escapeHtml(description);

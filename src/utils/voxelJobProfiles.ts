@@ -103,23 +103,23 @@ function matchArchetype(job: JobEntry): {
   const key = normalize(`${job.id} ${job.title}`);
 
   // Specific iconic jobs first
-  if (/(electricien|electrotech|domoticien|eclaireur)/.test(key)) {
+  if (/(electricien|electrotech|domoticien|eclaireur|fibre-optique|fibre optique)/.test(key)) {
     return { archetype: 'electricien-btp', propVariant: 'electrical-panel' };
   }
   if (
-    /(plombier|chauffagiste|macon|charpentier|couvreur|mecanicien|menuisier|carreleur|peintre-batiment|serrurier|frigoriste|plaquiste)/.test(
+    /(plombier|chauffagiste|macon|charpentier|couvreur|mecanicien|menuisier|carreleur|peintre-batiment|serrurier|frigoriste|plaquiste|grutier|chef-de-chantier|conducteur-de-travaux|ingenieur-travaux-btp)/.test(
       key
     )
   ) {
     return { archetype: 'electricien-btp', propVariant: 'toolbox-bench' };
   }
+  if (/(clerc|juriste|juridique|directeur-juridique|fiscaliste)/.test(key)) {
+    return { archetype: 'juridique', propVariant: 'suit-legal' };
+  }
   if (/(avocat|magistrat|notaire|juge|huissier)/.test(key)) {
     return { archetype: 'juridique', propVariant: 'lawyer-robe' };
   }
-  if (/(juriste|clerc|directeur-juridique|fiscaliste)/.test(key)) {
-    return { archetype: 'juridique', propVariant: 'suit-legal' };
-  }
-  if (/(veterinaire|auxiliaire-veterinaire)/.test(key)) {
+  if (/(veterinaire|auxiliaire-veterinaire|toiletteur)/.test(key)) {
     return { archetype: 'sante-medical', propVariant: 'vet-clinic' };
   }
   if (
@@ -129,11 +129,14 @@ function matchArchetype(job: JobEntry): {
   ) {
     return { archetype: 'sante-medical', propVariant: 'ecg-cart' };
   }
-  if (/(cuisinier|chef|patissier|boulanger|boucher|charcutier|pizzaiolo)/.test(key)) {
+  if (/(serveur|barman|sommelier|maitre-d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide)/.test(key)) {
+    return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
+  }
+  if (/(cuisinier|cuisine|chef-cuisinier|chef de cuisine|second de cuisine|patissier|boulanger|boucher|charcutier|pizzaiolo)/.test(key)) {
     return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };
   }
-  if (/(serveur|barman|sommelier|maitre-d|hotelier|receptionniste)/.test(key)) {
-    return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
+  if (/(assistant-social|mediateur-social)/.test(key)) {
+    return { archetype: 'commerce-services', propVariant: 'presentation-easel' };
   }
   if (
     /(comptable|auditeur|controleur-gestion|banquier|finance|actuaire|tresorier|credit|patrimoine|assureur|commissaire-aux-comptes)/.test(
@@ -142,10 +145,10 @@ function matchArchetype(job: JobEntry): {
   ) {
     return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
   }
-  if (/(professeur|enseignant|instituteur|formateur|maitre|chercheur|educateur|bibliothecaire)/.test(key)) {
+  if (/(professeur|enseignant|instituteur|formateur|maitre|chercheur|educateur|bibliothecaire|directeur-etablissement-scolaire|guide-conferencier)/.test(key)) {
     return { archetype: 'enseignement', propVariant: 'chalkboard' };
   }
-  if (/(chauffeur|conducteur|livreur|pilote|logisticien|cariste|magasinier|marin|capitaine)/.test(key)) {
+  if (/(chauffeur|conducteur|livreur|pilote|logisticien|cariste|magasinier|marin|capitaine|chef-equipe-logistique)/.test(key)) {
     return { archetype: 'transport-logistique', propVariant: 'pallet-boxes' };
   }
   if (/(nucleaire|soudeur|maintenance|energie|industriel|technicien-usinage|operateur-production|ingenieur-hse|eolien|solaire)/.test(key)) {
@@ -154,19 +157,22 @@ function matchArchetype(job: JobEntry): {
   if (/(agriculteur|paysagiste|forestier|environnement|fleuriste|viticulteur|jardinier|agronome|eleveur)/.test(key)) {
     return { archetype: 'agriculture-env', propVariant: 'harvest-crate' };
   }
-  if (
-    /(designer|graphiste|redacteur|monteur|journaliste|architecte|community|photographe|illustrateur|ux|ui|direction-artistique|communicant|pub)/.test(
-      key
-    )
-  ) {
+  if (/(redacteur|copywriter)/.test(key)) {
     return { archetype: 'creatif-media', propVariant: 'studio-desk' };
   }
   if (
-    /(developpeur|data|cyber|devops|informatique|logiciel|web|cloud|reseau|systeme|ia|machine-learning|produit|scrum|qa)/.test(
+    /(architecte-cloud|developpeur|data|cyber|devops|informatique|logiciel|web|cloud|reseau|systeme|\bia\b|machine-learning|produit|scrum|\bqa\b|chef-de-projet-technique)/.test(
       key
     )
   ) {
     return { archetype: 'dev-tech', propVariant: 'laptop-desk' };
+  }
+  if (
+    /(designer|graphiste|redacteur|monteur|journaliste|architecte|community|photographe|illustrateur|\b(ux|ui)\b|direction-artistique|communicant|\bpub\b|media-planner|chef-de-projet-evenementiel)/.test(
+      key
+    )
+  ) {
+    return { archetype: 'creatif-media', propVariant: 'studio-desk' };
   }
 
   // Fallback cleanly by sector

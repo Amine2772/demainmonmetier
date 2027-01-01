@@ -173,8 +173,11 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
                   <p>
                     Le site contient des liens externes vers des organismes officiels (INSEE,
                     France Travail, Mon Compte Formation…), des plateformes partenaires ou de
-                    soutien (Ko-fi). Lorsque vous quittez DemainMonMétier, la politique de
-                    confidentialité et de cookies du site visité s'applique.
+                    soutien (Ko-fi) ainsi que des liens affiliés transitant par le réseau{' '}
+                    <strong>Awin</strong> (<code>awin1.com</code>). Lorsque vous cliquez sur un
+                    lien affilié ou quittez DemainMonMétier, le réseau partenaire et le site visité
+                    peuvent déposer des cookies de suivi d'affiliation conformément à leur propre
+                    politique de confidentialité et de cookies.
                   </p>
                 </section>
 
@@ -183,8 +186,17 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
                   <p>
                     Conformément au Règlement Général sur la Protection des Données (RGPD) et à la
                     loi Informatique et Libertés, vous disposez de droits d'accès, de rectification
-                    et d'effacement sur vos données personnelles. Pour toute information ou
-                    réclamation, vous pouvez consulter le site de la{' '}
+                    et d'effacement sur vos données personnelles. Pour toute demande ou question
+                    relative à vos données, vous pouvez nous contacter via la messagerie{' '}
+                    <a
+                      href="https://ko-fi.com/demainmonmetier"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ko-fi (ko-fi.com/demainmonmetier)
+                    </a>
+                    . Pour toute information complémentaire ou réclamation, vous pouvez consulter le
+                    site de la{' '}
                     <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">
                       CNIL (www.cnil.fr)
                     </a>
@@ -202,9 +214,10 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
                     Conformément aux règles de transparence commerciale (DGCCRF), certains liens
                     identifiés par la mention <strong>« Partenaire »</strong> ou{' '}
                     <strong>« Liens partenaires »</strong> (avec l'attribut{' '}
-                    <code>rel="sponsored"</code>) peuvent être des liens affiliés. Si vous
-                    effectuez une inscription ou une demande via ces liens, le site peut percevoir
-                    une commission, <strong>sans aucun surcoût pour vous</strong>.
+                    <code>rel="sponsored"</code>) sont des liens affiliés diffusés via le réseau{' '}
+                    <strong>Awin</strong> (<code>awin1.com</code>) ou directement auprès de
+                    partenaires. Si vous effectuez une inscription ou un achat via ces liens, le
+                    site peut percevoir une commission, <strong>sans aucun surcoût pour vous</strong>.
                   </p>
                   <p>
                     Ces partenariats n'influencent <strong>jamais</strong> les scores d'exposition à
@@ -228,7 +241,7 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
                   </p>
                   <p>
                     Le site propose également la vente du produit numérique{' '}
-                    <strong>Guide Cap 2027 (PDF · 9&nbsp;€)</strong> via{' '}
+                    <strong>Guide Cap 2027 (PDF · 20 pages · 9&nbsp;€)</strong> via{' '}
                     <a
                       href="https://ko-fi.com/demainmonmetier/shop"
                       target="_blank"
@@ -254,7 +267,7 @@ export function LegalModal({ activeTab, onClose, onChangeTab }: LegalModalProps)
               </>
             )}
 
-            <p className="obs-legal-updated">Dernière mise à jour : décembre 2026.</p>
+            <p className="obs-legal-updated">Dernière mise à jour : janvier 2027.</p>
           </div>
         </div>
       </div>

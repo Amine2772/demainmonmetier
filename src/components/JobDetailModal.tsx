@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FRANCE_BENCHMARKS, SECTORS } from '../data';
 import { getAffiliateOffersForJob } from '../data/affiliates';
+import { trackEvent } from '../utils/analytics';
 import type { EmploymentTrend, ImpactType, JobEntry } from '../types/job';
 
 interface JobDetailModalProps {
@@ -311,17 +312,17 @@ export function JobDetailModal({
               <div>
                 <div className="obs-salary-box__label">Salaire moyen brut annuel</div>
                 <div className="obs-salary-box__value">
-                  {formatEuro(animatedBrut)} / an
+                  {formatEuro(animatedBrut)} brut / an
                 </div>
                 <div className="obs-salary-box__sub">
                   Fourchette : {formatEuro(job.salaryRangeBrut[0])} →{' '}
-                  {formatEuro(job.salaryRangeBrut[1])} brut
+                  {formatEuro(job.salaryRangeBrut[1])} brut / an
                 </div>
               </div>
               <div>
                 <div className="obs-salary-box__label">Salaire moyen net annuel</div>
                 <div className="obs-salary-box__value">
-                  {formatEuro(animatedNet)} / an
+                  {formatEuro(animatedNet)} net / an
                 </div>
                 <div className="obs-salary-box__sub">
                   ≈ {formatEuro(monthlyNet)} net / mois (avant impôt à la source)
@@ -420,6 +421,12 @@ export function JobDetailModal({
                     target="_blank"
                     rel={getOfferRel(offer.url)}
                     className="obs-affiliate-card"
+                    onClick={() =>
+                      trackEvent(
+                        offer.id.includes('guide') ? 'guide_cta_clicked' : 'affiliate_clicked',
+                        { offerId: offer.id, jobId: job.id, source: 'detail_modal' }
+                      )
+                    }
                   >
                     <span className="obs-affiliate-card__badge">{offer.badge}</span>
                     <span className="obs-affiliate-card__title">{offer.title}</span>

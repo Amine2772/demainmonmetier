@@ -1,16 +1,19 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { POPULAR_JOB_IDS, searchJobs } from '../data';
 import { getAffiliateOffersForJob } from '../data/affiliates';
 import type { JobEntry } from '../types/job';
-import { ShareCardModal } from './ShareCardModal';
-import { CompareJobsModal } from './CompareJobsModal';
+import { BrandLogo } from './BrandLogo';
 import { SalarySimulator } from './SalarySimulator';
 import { trackEvent } from '../utils/analytics';
-import '../styles/share-card.css';
-import '../styles/compare-modal.css';
 
 const VoxelWorker3D = lazy(() =>
   import('./VoxelWorker3D').then((m) => ({ default: m.VoxelWorker3D }))
+);
+const ShareCardModal = lazy(() =>
+  import('./ShareCardModal').then((m) => ({ default: m.ShareCardModal }))
+);
+const CompareJobsModal = lazy(() =>
+  import('./CompareJobsModal').then((m) => ({ default: m.CompareJobsModal }))
 );
 
 export interface JobResultViewProps {
@@ -30,7 +33,7 @@ export interface JobResultViewProps {
 const formatEuro = (value: number) =>
   `${Math.round(value)
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')} €`;
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')}\u00A0€`;
 
 function normalize(str: string): string {
   return str
@@ -65,36 +68,33 @@ export function JobResultView({
   onClearInitialCompare,
   onOpenQuiz,
 }: JobResultViewProps) {
+  const hasInitialCompare = Boolean(initialCompareJob && initialCompareJob.id !== job.id);
   const [horizon, setHorizon] = useState<'short' | 'long'>('short');
   const [query, setQuery] = useState(job.title);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [shareOpen, setShareOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [comparePreset, setComparePreset] = useState<JobEntry | null>(null);
+  const [compareOpen, setCompareOpen] = useState(hasInitialCompare);
+  const [comparePreset, setComparePreset] = useState<JobEntry | null>(
+    hasInitialCompare ? initialCompareJob : null
+  );
   const [replayKey, setReplayKey] = useState(0);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const stickerInputRef = useRef<HTMLInputElement>(null);
+  const listboxId = useId();
 
   useEffect(() => {
-    setQuery(job.title);
-    setIsDropdownOpen(false);
-    setActiveIndex(-1);
-    setHorizon('short');
-    setShareOpen(false);
-    setReplayKey(0);
     if (initialCompareJob && initialCompareJob.id !== job.id) {
       setComparePreset(initialCompareJob);
       setCompareOpen(true);
-    } else {
-      setComparePreset(null);
-      setCompareOpen(false);
     }
-  }, [job.id, job.title, initialCompareJob]);
+  }, [initialCompareJob, job.id]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
         setIsDropdownOpen(false);
+        setActiveIndex(-1);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -114,6 +114,7 @@ export function JobResultView({
 
   const activePct = horizon === 'short' ? job.aiImpactShortTerm : job.aiImpactLongTerm;
   const exposedSalaryBrut = Math.round((job.salaryBrutAnnual * activePct) / 100);
+  const netMonthly = Math.round(job.salaryNetAnnual / 12);
   const affiliateOffers = useMemo(() => getAffiliateOffersForJob(job), [job]);
 
   // Pick 3 safer & well-paid jobs (strictly lower AI exposure, preferring higher salary)
@@ -208,55 +209,96 @@ export function JobResultView({
     return picked.slice(0, 3);
   }, [job, allJobs]);
 
+  const handleScrollToDatabase = () => {
+    const el = document.getElementById('database-explorer');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleJumpToSwitcher = () => {
+    searchBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => {
+      stickerInputRef.current?.focus();
+      stickerInputRef.current?.select();
+    }, 280);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isDropdownOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       setIsDropdownOpen(true);
+      setActiveIndex(0);
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((prev) => (prev + 1) % Math.max(1, suggestions.length));
+      if (suggestions.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % suggestions.length);
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((prev) => (prev - 1 + suggestions.length) % Math.max(1, suggestions.length));
+      if (suggestions.length > 0) {
+        setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+      }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (suggestions.length > 0) {
         const picked = activeIndex >= 0 ? suggestions[activeIndex] : suggestions[0];
         onSelectJob(picked);
         setIsDropdownOpen(false);
+        setActiveIndex(-1);
       }
     } else if (e.key === 'Escape') {
       setIsDropdownOpen(false);
+      setActiveIndex(-1);
       setQuery(job.title);
     }
   };
+
+  const showSuggestions = isDropdownOpen && suggestions.length > 0;
 
   return (
     <section className="obs-result-view" aria-label={`Résultat pour ${job.title}`}>
       {/* Top nav bar */}
       <header className="obs-result-nav">
-        <div className="obs-result-nav__links">
+        <button
+          type="button"
+          className="obs-result-nav__home"
+          onClick={onBackHome}
+          aria-label="Retour à l'accueil DemainMonMétier"
+        >
+          <BrandLogo size={24} className="obs-result-nav__logo" />
+          <span>← Accueil</span>
+        </button>
+
+        <nav className="obs-result-nav__links" aria-label="Navigation principale">
           <button type="button" className="obs-result-nav__link" onClick={onOpenRisk}>
             Métiers exposés
           </button>
           <button type="button" className="obs-result-nav__link" onClick={onOpenSafe}>
             Métiers sûrs
           </button>
-          <a href="#database-explorer" className="obs-result-nav__link">
+          <button
+            type="button"
+            className="obs-result-nav__link"
+            onClick={handleScrollToDatabase}
+          >
             Base complète
-          </a>
+          </button>
+          <button type="button" className="obs-result-nav__quiz" onClick={onOpenQuiz}>
+            Quiz 30s
+          </button>
           <button type="button" className="obs-result-nav__cta" onClick={onOpen2027}>
             Où aller en 2027
           </button>
-        </div>
+        </nav>
       </header>
 
       <div className="obs-result-layout">
         {/* Left Column */}
         <aside className="obs-result-sidebar">
           <button type="button" className="obs-result-brand" onClick={onBackHome}>
-            L'IA va-t-elle
+            L&apos;IA va-t-elle
             <br />
             prendre mon
             <br />
@@ -272,9 +314,19 @@ export function JobResultView({
               </div>
               <div className="obs-result-sticker__input-box">
                 <input
+                  ref={stickerInputRef}
                   type="text"
                   className="obs-result-sticker__input"
                   value={query}
+                  role="combobox"
+                  aria-expanded={showSuggestions}
+                  aria-controls={listboxId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    showSuggestions && activeIndex >= 0
+                      ? `${listboxId}-opt-${activeIndex}`
+                      : undefined
+                  }
                   onFocus={() => setIsDropdownOpen(true)}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -289,25 +341,34 @@ export function JobResultView({
               </div>
             </div>
 
-            {isDropdownOpen && suggestions.length > 0 && (
-              <ul className="obs-result-dropdown" role="listbox" aria-label="Suggestions de métiers">
+            {showSuggestions && (
+              <ul
+                id={listboxId}
+                className="obs-result-dropdown"
+                role="listbox"
+                aria-label="Suggestions de métiers"
+              >
                 {suggestions.map((s, idx) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className={`obs-result-dropdown__item ${
-                        idx === activeIndex ? 'obs-result-dropdown__item--active' : ''
-                      }`}
-                      onClick={() => {
-                        onSelectJob(s);
-                        setIsDropdownOpen(false);
-                      }}
-                    >
-                      <span className="obs-result-dropdown__title">{s.title}</span>
-                      <span className="obs-result-dropdown__meta">
-                        {formatEuro(s.salaryBrutAnnual)} brut · {s.aiImpactShortTerm} %
-                      </span>
-                    </button>
+                  <li
+                    key={s.id}
+                    id={`${listboxId}-opt-${idx}`}
+                    role="option"
+                    aria-selected={idx === activeIndex}
+                    className={`obs-result-dropdown__item ${
+                      idx === activeIndex ? 'obs-result-dropdown__item--active' : ''
+                    }`}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onSelectJob(s);
+                      setIsDropdownOpen(false);
+                      setActiveIndex(-1);
+                    }}
+                  >
+                    <span className="obs-result-dropdown__title">{s.title}</span>
+                    <span className="obs-result-dropdown__meta">
+                      {formatEuro(s.salaryBrutAnnual)} brut · {s.aiImpactShortTerm}{'\u202F'}%
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -380,6 +441,21 @@ export function JobResultView({
 
         {/* Right Column — Main Visual Stage */}
         <main className="obs-result-stage">
+          {/* Compact active-job header chip for Tablet & Mobile (<= 1080px) */}
+          <div className="obs-result-mobile-jobbar">
+            <div className="obs-result-mobile-jobbar__info">
+              <span className="obs-result-mobile-jobbar__rome">ROME {job.romeCode}</span>
+              <span className="obs-result-mobile-jobbar__title">{job.title}</span>
+            </div>
+            <button
+              type="button"
+              className="obs-result-mobile-jobbar__switch"
+              onClick={handleJumpToSwitcher}
+            >
+              Changer ↓
+            </button>
+          </div>
+
           <div className="obs-result-horizon-bar">
             <div className="obs-segmented" role="group" aria-label="Horizon d'exposition IA">
               <button
@@ -425,22 +501,55 @@ export function JobResultView({
           {/* Verdict Line */}
           <div className="obs-result-verdict" key={`${job.id}-${horizon}`}>
             <h1 className="obs-result-verdict__title">
-              <span className="sr-only">{job.title} : {activePct} % </span>
+              <span className="sr-only">
+                {job.title} : {activePct} %{' '}
+              </span>
               {horizon === 'short'
                 ? "de ce métier est déjà exposé à l'IA"
                 : "de ce métier sera exposé à l'IA d'ici 2035"}
             </h1>
             <p className="obs-result-verdict__sub">
-              Soit <strong>{formatEuro(exposedSalaryBrut)}</strong> sur un salaire moyen de{' '}
-              <strong>{formatEuro(job.salaryBrutAnnual)} brut / an</strong> (
-              <strong>{formatEuro(job.salaryNetAnnual)} net / an</strong>).
+              Soit <strong>{formatEuro(exposedSalaryBrut)} brut / an</strong> de tâches exposées
+              sur un salaire moyen de <strong>{formatEuro(job.salaryBrutAnnual)} brut / an</strong>{' '}
+              (<strong>{formatEuro(job.salaryNetAnnual)} net / an</strong> ·{' '}
+              <strong>≈ {formatEuro(netMonthly)} net / mois</strong>).
             </p>
+            <p className="obs-verdict-explainer">
+              <strong>{activePct}{'\u202F'}%</strong> = part des tâches exposées à l&apos;IA (pas
+              une probabilité de disparition du métier) · <strong>2026–2028</strong> : IA
+              générative · <strong>2030–2035</strong> : agents &amp; robotique.
+            </p>
+          </div>
+
+          {/* Compact 3-button action bar for Tablet & Mobile (<= 1080px) */}
+          <div className="obs-result-mobile-actions" role="group" aria-label="Actions rapides">
+            <button
+              type="button"
+              className="obs-result-mobile-actions__btn obs-result-mobile-actions__btn--dark"
+              onClick={() => onOpenFullReport(job)}
+            >
+              Rapport
+            </button>
+            <button
+              type="button"
+              className="obs-result-mobile-actions__btn"
+              onClick={() => setShareOpen(true)}
+            >
+              Partager
+            </button>
+            <button
+              type="button"
+              className="obs-result-mobile-actions__btn"
+              onClick={() => setCompareOpen(true)}
+            >
+              Comparer
+            </button>
           </div>
 
           {/* 3-column Breakdown */}
           <div className="obs-result-columns" key={job.id}>
             <div className="obs-result-col">
-              <h2 className="obs-result-col__title">Ce que l'IA fait déjà</h2>
+              <h2 className="obs-result-col__title">Ce que l&apos;IA fait déjà</h2>
               <ul className="obs-result-col__list obs-result-col__list--strike">
                 {job.tasksAtRisk.slice(0, 3).map((task) => (
                   <li key={task}>{task}</li>
@@ -469,8 +578,8 @@ export function JobResultView({
                     >
                       <span className="obs-result-safer-row__title">{safer.title}</span>
                       <span className="obs-result-safer-row__stat">
-                        {horizon === 'short' ? safer.aiImpactShortTerm : safer.aiImpactLongTerm} %,{' '}
-                        {formatEuro(safer.salaryBrutAnnual)} brut
+                        {horizon === 'short' ? safer.aiImpactShortTerm : safer.aiImpactLongTerm}
+                        {'\u202F'}%, {formatEuro(safer.salaryBrutAnnual)} brut
                       </span>
                     </button>
                   </li>
@@ -491,9 +600,13 @@ export function JobResultView({
           />
 
           {/* Discreet Partner / CPF Affiliate Strip */}
-          <section className="obs-affiliate-strip" key={`aff-${job.id}`} aria-label="Formations et reconversion">
+          <section
+            className="obs-affiliate-strip"
+            key={`aff-${job.id}`}
+            aria-label="Formations et reconversion"
+          >
             <div className="obs-affiliate-strip__header">
-              <span className="obs-affiliate-strip__label">Passer à l'action</span>
+              <span className="obs-affiliate-strip__label">Passer à l&apos;action</span>
               <span className="obs-affiliate-strip__disclosure">Liens partenaires</span>
             </div>
             <div className="obs-affiliate-grid">
@@ -531,25 +644,33 @@ export function JobResultView({
         </main>
       </div>
 
-      <ShareCardModal
-        job={job}
-        initialHorizon={horizon}
-        isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
-      />
+      {shareOpen && (
+        <Suspense fallback={null}>
+          <ShareCardModal
+            job={job}
+            initialHorizon={horizon}
+            isOpen={shareOpen}
+            onClose={() => setShareOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <CompareJobsModal
-        baseJob={job}
-        allJobs={allJobs}
-        isOpen={compareOpen}
-        onClose={() => {
-          setCompareOpen(false);
-          setComparePreset(null);
-          onClearInitialCompare?.();
-        }}
-        onSelectJob={onSelectJob}
-        initialCompareJob={comparePreset}
-      />
+      {compareOpen && (
+        <Suspense fallback={null}>
+          <CompareJobsModal
+            baseJob={job}
+            allJobs={allJobs}
+            isOpen={compareOpen}
+            onClose={() => {
+              setCompareOpen(false);
+              setComparePreset(null);
+              onClearInitialCompare?.();
+            }}
+            onSelectJob={onSelectJob}
+            initialCompareJob={comparePreset}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

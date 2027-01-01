@@ -1,18 +1,27 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { JobEntry } from './types/job';
 import { JOBS } from './data';
 import { VoxelBackground } from './components/VoxelBackground';
 import { Header } from './components/Header';
 import { HeroSearch } from './components/HeroSearch';
 import { JobResultView } from './components/JobResultView';
-import { Horizon2027Modal } from './components/Horizon2027Modal';
-import { RankingsModal } from './components/RankingsModal';
-import { JobDetailModal } from './components/JobDetailModal';
 import { DatabaseExplorer } from './components/DatabaseExplorer';
 import { KofiTopBanner } from './components/KofiTopBanner';
-import { LegalModal, type LegalTab } from './components/LegalModal';
+import type { LegalTab } from './components/LegalModal';
 import { trackEvent } from './utils/analytics';
 
+const Horizon2027Modal = lazy(() =>
+  import('./components/Horizon2027Modal').then((m) => ({ default: m.Horizon2027Modal }))
+);
+const RankingsModal = lazy(() =>
+  import('./components/RankingsModal').then((m) => ({ default: m.RankingsModal }))
+);
+const JobDetailModal = lazy(() =>
+  import('./components/JobDetailModal').then((m) => ({ default: m.JobDetailModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
 const AiQuizModal = lazy(() =>
   import('./components/AiQuizModal').then((m) => ({ default: m.AiQuizModal }))
 );
@@ -20,12 +29,69 @@ const AiQuizModal = lazy(() =>
 const SITE_ORIGIN = 'https://demainmonmetier.vercel.app';
 const DEFAULT_DOCUMENT_TITLE = "L'IA va-t-elle prendre mon métier ? | DemainMonMétier";
 const DEFAULT_META_DESCRIPTION =
-  "Explorez l'impact de l'intelligence artificielle sur plus de 195 métiers en France (horizon 2027 et 2035) avec les salaires officiels bruts et nets annuels.";
+  "Explorez l'impact de l'intelligence artificielle sur 195 métiers en France (horizon 2027 et 2035) avec les salaires officiels bruts et nets annuels.";
 
-const formatEuroThin = (value: number) =>
-  `${Math.round(value)
+const NBSP = '\u00A0';
+
+const formatNumberNbsp = (value: number) =>
+  Math.round(value)
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')}\u00A0€`;
+    .replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+
+const formatEuroNbsp = (value: number) => `${formatNumberNbsp(value)}${NBSP}€`;
+
+function truncateAtWord(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const sliced = text.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = lastSpace > Math.floor(maxLen * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[,;:.\-–—\s]+$/, '')}…`;
+}
+
+function buildJobMeta(job: JobEntry): { title: string; description: string } {
+  const shortTitle = job.title.split(' / ')[0].trim();
+  const titleSuffix = `${NBSP}: ${job.aiImpactShortTerm}${NBSP}% IA | DemainMonMétier`;
+  const maxJobTitleLen = Math.max(12, 65 - titleSuffix.length);
+  const title = `${truncateAtWord(shortTitle, maxJobTitleLen)}${titleSuffix}`;
+
+  const brut = formatEuroNbsp(job.salaryBrutAnnual);
+  const net = formatEuroNbsp(job.salaryNetAnnual);
+  const openings = formatNumberNbsp(job.annualOpenings);
+  const rawDesc = `${shortTitle} (${job.aiImpactShortTerm}${NBSP}% IA en 2027, ${job.aiImpactLongTerm}${NBSP}% en 2035). Salaire${NBSP}: ${brut} brut/an (${net} net/an), ${openings} recrutements/an en France.`;
+  const description = truncateAtWord(rawDesc, 155);
+
+  return { title, description };
+}
+
+function buildOccupationJsonLd(job: JobEntry, canonicalUrl: string): string {
+  const payload = {
+    '@context': 'https://schema.org',
+    '@type': 'Occupation',
+    name: job.title,
+    description: job.summary,
+    url: canonicalUrl,
+    occupationalCategory: `ROME ${job.romeCode}`,
+    occupationLocation: {
+      '@type': 'Country',
+      name: 'France',
+    },
+    estimatedSalary: {
+      '@type': 'MonetaryAmountDistribution',
+      name: 'base',
+      currency: 'EUR',
+      median: job.salaryBrutAnnual,
+      percentile10: job.salaryRangeBrut[0],
+      percentile90: job.salaryRangeBrut[1],
+      duration: 'P1Y',
+    },
+  };
+  return JSON.stringify(payload)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 function decodeRouteParam(raw: string): string {
   try {
@@ -35,20 +101,33 @@ function decodeRouteParam(raw: string): string {
   }
 }
 
+type NotFoundKind = 'job' | 'route' | null;
+
 function getRouteJobState(): {
   job: JobEntry | null;
-  invalidId: string | null;
+  notFoundKind: NotFoundKind;
   compareJob: JobEntry | null;
   shouldOpenQuiz: boolean;
 } {
   const params = new URLSearchParams(window.location.search);
-  const pathMatch = window.location.pathname.match(/^\/metier\/([^/]+)\/?$/);
-  const rawId = pathMatch ? pathMatch[1] : params.get('metier');
+  const pathname = window.location.pathname;
+  const pathMatch = pathname.match(/^\/metier\/([^/]+)\/?$/);
+  const isHomePath = pathname === '/' || pathname === '' || pathname === '/index.html';
   const shouldOpenQuiz =
     params.get('quiz') === '1' || window.location.hash.toLowerCase() === '#quiz';
 
+  if (!isHomePath && !pathMatch) {
+    return {
+      job: null,
+      notFoundKind: pathname.startsWith('/metier/') ? 'job' : 'route',
+      compareJob: null,
+      shouldOpenQuiz,
+    };
+  }
+
+  const rawId = pathMatch ? pathMatch[1] : params.get('metier');
   if (!rawId) {
-    return { job: null, invalidId: null, compareJob: null, shouldOpenQuiz };
+    return { job: null, notFoundKind: null, compareJob: null, shouldOpenQuiz };
   }
 
   const decodedId = decodeRouteParam(rawId);
@@ -66,7 +145,7 @@ function getRouteJobState(): {
 
   return {
     job: found,
-    invalidId: found ? null : decodedId,
+    notFoundKind: found ? null : 'job',
     compareJob,
     shouldOpenQuiz,
   };
@@ -84,17 +163,26 @@ export default function App() {
     initialRoute.compareJob
   );
   const [quizOpen, setQuizOpen] = useState<boolean>(initialRoute.shouldOpenQuiz);
-  const [notFoundNotice, setNotFoundNotice] = useState(Boolean(initialRoute.invalidId));
+  const [notFoundKind, setNotFoundKind] = useState<NotFoundKind>(initialRoute.notFoundKind);
   const [detailModalJob, setDetailModalJob] = useState<JobEntry | null>(null);
   const [rankingsMode, setRankingsMode] = useState<'risk' | 'safe' | null>(null);
   const [horizonOpen, setHorizonOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
+  const quizOpenRef = useRef(quizOpen);
+  const initialJobIdRef = useRef<string | null>(initialRoute.job?.id ?? null);
+  const hasNavigatedRef = useRef(false);
+
   useEffect(() => {
-    if (initialRoute.invalidId) {
-      window.history.replaceState({}, '', '/');
+    quizOpenRef.current = quizOpen;
+  }, [quizOpen]);
+
+  useEffect(() => {
+    if (initialRoute.notFoundKind) {
+      const target = initialRoute.shouldOpenQuiz ? '/?quiz=1' : '/';
+      window.history.replaceState({}, '', target);
     }
-  }, [initialRoute.invalidId]);
+  }, [initialRoute.notFoundKind, initialRoute.shouldOpenQuiz]);
 
   useEffect(() => {
     if (initialRoute.shouldOpenQuiz) {
@@ -103,10 +191,10 @@ export default function App() {
   }, [initialRoute.shouldOpenQuiz]);
 
   useEffect(() => {
-    if (!notFoundNotice) return;
-    const timer = window.setTimeout(() => setNotFoundNotice(false), 6000);
+    if (!notFoundKind) return;
+    const timer = window.setTimeout(() => setNotFoundKind(null), 6000);
     return () => window.clearTimeout(timer);
-  }, [notFoundNotice]);
+  }, [notFoundKind]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -115,19 +203,20 @@ export default function App() {
       setDetailModalJob(null);
       setLegalTab(null);
       const next = getRouteJobState();
-      setQuizOpen((prev) => {
-        if (next.shouldOpenQuiz && !prev) {
-          trackEvent('quiz_started', { source: 'url' });
-        }
-        return next.shouldOpenQuiz;
-      });
-      if (next.invalidId) {
+      if (next.shouldOpenQuiz && !quizOpenRef.current) {
+        trackEvent('quiz_started', { source: 'url' });
+      }
+      quizOpenRef.current = next.shouldOpenQuiz;
+      setQuizOpen(next.shouldOpenQuiz);
+
+      if (next.notFoundKind) {
         setActiveJob(null);
         setInitialCompareJob(null);
-        setNotFoundNotice(true);
-        window.history.replaceState({}, '', '/');
+        setNotFoundKind(next.notFoundKind);
+        const target = next.shouldOpenQuiz ? '/?quiz=1' : '/';
+        window.history.replaceState({}, '', target);
       } else {
-        setNotFoundNotice(false);
+        setNotFoundKind(null);
         setActiveJob(next.job);
         setInitialCompareJob(next.compareJob);
       }
@@ -137,24 +226,49 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const title = activeJob
-      ? `${activeJob.title} — ${activeJob.aiImpactShortTerm} % exposé à l'IA | DemainMonMétier`
-      : DEFAULT_DOCUMENT_TITLE;
-    const description = activeJob
-      ? `${activeJob.title} : ${activeJob.aiImpactShortTerm}\u00A0% exposé à l'IA en 2026–2028 (${activeJob.aiImpactLongTerm}\u00A0% d'ici 2035). Salaire moyen : ${formatEuroThin(activeJob.salaryBrutAnnual)} brut/an (${formatEuroThin(activeJob.salaryNetAnnual)} net/an).`
-      : DEFAULT_META_DESCRIPTION;
+    const meta = activeJob
+      ? buildJobMeta(activeJob)
+      : { title: DEFAULT_DOCUMENT_TITLE, description: DEFAULT_META_DESCRIPTION };
     const canonicalUrl = activeJob ? `${SITE_ORIGIN}/metier/${activeJob.id}` : `${SITE_ORIGIN}/`;
 
-    document.title = title;
-    setMetaContent('meta[name="description"]', description);
-    setMetaContent('meta[property="og:title"]', title);
-    setMetaContent('meta[property="og:description"]', description);
+    document.title = meta.title;
+    setMetaContent('meta[name="description"]', meta.description);
+    setMetaContent('meta[property="og:title"]', meta.title);
+    setMetaContent('meta[property="og:description"]', meta.description);
     setMetaContent('meta[property="og:url"]', canonicalUrl);
-    setMetaContent('meta[name="twitter:title"]', title);
-    setMetaContent('meta[name="twitter:description"]', description);
+    setMetaContent('meta[name="twitter:title"]', meta.title);
+    setMetaContent('meta[name="twitter:description"]', meta.description);
 
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) canonical.setAttribute('href', canonicalUrl);
+
+    const activeId = activeJob?.id ?? null;
+    if (!hasNavigatedRef.current && activeId === initialJobIdRef.current) {
+      return;
+    }
+    hasNavigatedRef.current = true;
+
+    const existingScripts = Array.from(
+      document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
+    );
+    for (const script of existingScripts) {
+      const content = script.textContent ?? '';
+      const isJobScript =
+        script.dataset.spaJsonld === 'job' ||
+        content.includes('"@type":"Occupation"') ||
+        content.includes('"@type": "Occupation"');
+      if (isJobScript) {
+        script.remove();
+      }
+    }
+
+    if (activeJob) {
+      const script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.dataset.spaJsonld = 'job';
+      script.textContent = buildOccupationJsonLd(activeJob, canonicalUrl);
+      document.head.appendChild(script);
+    }
   }, [activeJob]);
 
   const handleSelectJob = (job: JobEntry) => {
@@ -162,7 +276,9 @@ export default function App() {
     setHorizonOpen(false);
     setDetailModalJob(null);
     setLegalTab(null);
-    setNotFoundNotice(false);
+    setQuizOpen(false);
+    quizOpenRef.current = false;
+    setNotFoundKind(null);
     setInitialCompareJob(null);
     setActiveJob(job);
     trackEvent('job_viewed', {
@@ -171,18 +287,28 @@ export default function App() {
       exposure2027: job.aiImpactShortTerm,
     });
     const nextPath = `/metier/${job.id}`;
-    if (window.location.pathname !== nextPath || window.location.search !== '') {
+    if (
+      window.location.pathname !== nextPath ||
+      window.location.search !== '' ||
+      window.location.hash !== ''
+    ) {
       window.history.pushState({ jobId: job.id }, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenQuiz = (source: string) => {
+    setRankingsMode(null);
+    setHorizonOpen(false);
+    setDetailModalJob(null);
+    setLegalTab(null);
+    quizOpenRef.current = true;
     setQuizOpen(true);
     trackEvent('quiz_started', { source });
   };
 
   const handleCloseQuiz = () => {
+    quizOpenRef.current = false;
     setQuizOpen(false);
     const url = new URL(window.location.href);
     let changed = false;
@@ -204,7 +330,9 @@ export default function App() {
     setHorizonOpen(false);
     setDetailModalJob(null);
     setLegalTab(null);
-    setNotFoundNotice(false);
+    setQuizOpen(false);
+    quizOpenRef.current = false;
+    setNotFoundKind(null);
     setActiveJob(jobA);
     setInitialCompareJob(jobB);
     const nextUrl = `/metier/${jobA.id}?vs=${encodeURIComponent(jobB.id)}`;
@@ -226,26 +354,39 @@ export default function App() {
   const handleOpenRisk = () => {
     setHorizonOpen(false);
     setDetailModalJob(null);
+    setLegalTab(null);
+    setQuizOpen(false);
+    quizOpenRef.current = false;
     setRankingsMode('risk');
   };
 
   const handleOpenSafe = () => {
     setHorizonOpen(false);
     setDetailModalJob(null);
+    setLegalTab(null);
+    setQuizOpen(false);
+    quizOpenRef.current = false;
     setRankingsMode('safe');
   };
 
   const handleOpen2027 = () => {
     setRankingsMode(null);
     setDetailModalJob(null);
+    setLegalTab(null);
+    setQuizOpen(false);
+    quizOpenRef.current = false;
     setHorizonOpen(true);
   };
 
   const handleBackHome = () => {
     setActiveJob(null);
     setInitialCompareJob(null);
-    setNotFoundNotice(false);
-    if (window.location.pathname !== '/' || window.location.search !== '') {
+    setNotFoundKind(null);
+    if (
+      window.location.pathname !== '/' ||
+      window.location.search !== '' ||
+      window.location.hash !== ''
+    ) {
       window.history.pushState({}, '', '/');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -254,14 +395,18 @@ export default function App() {
   return (
     <>
       <KofiTopBanner />
-      {notFoundNotice && (
+      {notFoundKind && (
         <div className="obs-route-notice" role="status" aria-live="polite">
-          <span>Métier introuvable — voici tous les métiers disponibles.</span>
+          <span>
+            {notFoundKind === 'job'
+              ? 'Métier introuvable — voici tous les métiers disponibles.'
+              : 'Page introuvable — voici tous les métiers disponibles.'}
+          </span>
           <button
             type="button"
             className="obs-route-notice__close"
             aria-label="Fermer la notification"
-            onClick={() => setNotFoundNotice(false)}
+            onClick={() => setNotFoundKind(null)}
           >
             ×
           </button>
@@ -269,6 +414,7 @@ export default function App() {
       )}
       {activeJob ? (
         <JobResultView
+          key={activeJob.id}
           job={activeJob}
           allJobs={JOBS}
           onSelectJob={handleSelectJob}
@@ -309,41 +455,59 @@ export default function App() {
 
       <DatabaseExplorer jobs={JOBS} onSelectJob={handleSelectJob} onOpenLegal={setLegalTab} />
 
-      <Horizon2027Modal
-        isOpen={horizonOpen}
-        onClose={() => setHorizonOpen(false)}
-        jobs={JOBS}
-        onSelectJob={handleSelectJob}
-      />
+      {horizonOpen && (
+        <Suspense fallback={null}>
+          <Horizon2027Modal
+            isOpen={horizonOpen}
+            onClose={() => setHorizonOpen(false)}
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
 
-      <RankingsModal
-        mode={rankingsMode}
-        onClose={() => setRankingsMode(null)}
-        jobs={JOBS}
-        onSelectJob={handleSelectJob}
-      />
+      {rankingsMode !== null && (
+        <Suspense fallback={null}>
+          <RankingsModal
+            mode={rankingsMode}
+            onClose={() => setRankingsMode(null)}
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
 
-      <JobDetailModal
-        job={detailModalJob}
-        onClose={() => setDetailModalJob(null)}
-        allJobs={JOBS}
-        onSelectJob={handleSelectJob}
-      />
+      {detailModalJob !== null && (
+        <Suspense fallback={null}>
+          <JobDetailModal
+            job={detailModalJob}
+            onClose={() => setDetailModalJob(null)}
+            allJobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
 
-      <LegalModal
-        activeTab={legalTab}
-        onClose={() => setLegalTab(null)}
-        onChangeTab={setLegalTab}
-      />
+      {legalTab !== null && (
+        <Suspense fallback={null}>
+          <LegalModal
+            activeTab={legalTab}
+            onClose={() => setLegalTab(null)}
+            onChangeTab={setLegalTab}
+          />
+        </Suspense>
+      )}
 
-      <Suspense fallback={null}>
-        <AiQuizModal
-          isOpen={quizOpen}
-          onClose={handleCloseQuiz}
-          jobs={JOBS}
-          onSelectJob={handleSelectJob}
-        />
-      </Suspense>
+      {quizOpen && (
+        <Suspense fallback={null}>
+          <AiQuizModal
+            isOpen={quizOpen}
+            onClose={handleCloseQuiz}
+            jobs={JOBS}
+            onSelectJob={handleSelectJob}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

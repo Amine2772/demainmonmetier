@@ -70,7 +70,6 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
   const [webglFailed, setWebglFailed] = useState(false);
 
   const pctRef = useRef(pct);
-  const prevPctRef = useRef(0);
   const triggerPctUpdateRef = useRef<((nextPct: number, isReplay: boolean) => void) | null>(null);
   const lastReplayRef = useRef(replayKey);
 
@@ -109,8 +108,55 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
 
+    let cleanedUp = false;
+    let disposed = false;
+    let rafId = 0;
+    let isInView = true;
+    let ro: ResizeObserver | null = null;
+    let io: IntersectionObserver | null = null;
+    let onVisibilityChange: (() => void) | null = null;
+    let onPointerMove: ((e: PointerEvent) => void) | null = null;
+    let onPointerLeave: (() => void) | null = null;
+
+    const teardown = (contextAlreadyLost = false) => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      disposed = true;
+      triggerPctUpdateRef.current = null;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (onVisibilityChange) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
+      ro?.disconnect();
+      io?.disconnect();
+      if (onPointerMove) container.removeEventListener('pointermove', onPointerMove);
+      if (onPointerLeave) container.removeEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      disposePercentMeshes();
+      dioramaMesh.dispose();
+      workerMesh.dispose();
+      ambientMesh.dispose();
+      boxGeo.dispose();
+      boxMat.dispose();
+      floorGeo.dispose();
+      floorMat.dispose();
+      hemi.dispose();
+      dirLight.shadow.dispose();
+      dirLight.dispose();
+      rimLight.dispose();
+      renderer.dispose();
+      if (!contextAlreadyLost) {
+        renderer.forceContextLoss();
+      }
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+
     const onContextLost = (event: Event) => {
       event.preventDefault();
+      teardown(true);
       setWebglFailed(true);
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
@@ -200,12 +246,16 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     // 2. Dynamic job worker InstancedMesh
     const bodyVoxels = buildWorkerVoxels(profile);
     const workerColors = bodyVoxels.map((v) => new THREE.Color(v.color));
+    // Track per-voxel color state to avoid redundant setColorAt / GPU uploads
+    // 0 = unset, 1 = base color, 2+ = animated/eroded (always update)
+    const workerColorState = new Uint8Array(bodyVoxels.length);
     const sampledPalette = sampleUniqueColors(bodyVoxels.map((v) => v.color));
     const workerMesh = new THREE.InstancedMesh(boxGeo, boxMat, bodyVoxels.length);
     workerMesh.castShadow = true;
     workerMesh.receiveShadow = true;
     workerColors.forEach((c, i) => {
       workerMesh.setColorAt(i, c);
+      workerColorState[i] = 1;
     });
     if (workerMesh.instanceColor) workerMesh.instanceColor.needsUpdate = true;
     scene.add(workerMesh);
@@ -306,12 +356,16 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     let currentWorkerPct = reduced ? pctRef.current : 0;
     let currentPercentProgress = reduced ? 1 : 0;
     let hasPercentColorSettled = false;
+    let hasPercentSettled = false;
+    let hasDustSettled = false;
 
     const startTransition = (nextPct: number, isFirstOrReplay: boolean) => {
+      if (disposed) return;
       const now = performance.now();
-      prevPctRef.current = nextPct;
       rebuildPercentMeshes(nextPct);
       hasPercentColorSettled = false;
+      hasPercentSettled = false;
+      hasDustSettled = false;
 
       if (reduced) {
         animFromPct = nextPct;
@@ -339,7 +393,7 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
         percentStartDelay = 60;
         percentDuration = 1550;
       }
-      if (!rafId && !document.hidden) {
+      if (!rafId && !document.hidden && isInView) {
         lastTime = performance.now();
         rafId = requestAnimationFrame(animate);
       }
@@ -349,22 +403,19 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
       startTransition(nextPct, isReplay);
     };
 
-    // Keep XX% built immediately using Arial Black (wide, monumental, always loaded!)
-    let disposed = false;
-
     // Subtle interactive pointer camera tilt (±7° azimuth, ±3° elevation)
     let targetMouseX = 0;
     let targetMouseY = 0;
     let smoothMouseX = 0;
     let smoothMouseY = 0;
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (reduced) return;
+    onPointerMove = (e: PointerEvent) => {
+      if (reduced || disposed) return;
       const rect = container.getBoundingClientRect();
       targetMouseX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1));
       targetMouseY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1));
     };
-    const onPointerLeave = () => {
+    onPointerLeave = () => {
       targetMouseX = 0;
       targetMouseY = 0;
     };
@@ -372,6 +423,7 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     container.addEventListener('pointerleave', onPointerLeave);
 
     const onResize = () => {
+      if (disposed) return;
       const w = container.clientWidth || 840;
       const h = container.clientHeight || 350;
       camera.aspect = w / h;
@@ -380,10 +432,9 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
       renderer.setSize(w, h);
       if (reduced) renderFrame(performance.now());
     };
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     ro?.observe(container);
 
-    let rafId = 0;
     let lastTime = performance.now();
 
     const renderFrame = (now: number) => {
@@ -436,8 +487,11 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
           dummy.position.set(v.hx, v.hy + yOff, v.hz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(v.s, v.s, v.s);
-          workerMesh.setColorAt(i, workerColors[i]);
-          workerColorDirty = true;
+          if (workerColorState[i] !== 1) {
+            workerMesh.setColorAt(i, workerColors[i]);
+            workerColorState[i] = 1;
+            workerColorDirty = true;
+          }
         } else if (prog >= 0.999) {
           if (v.isEdgeKeeper && animToPct >= 16 && v.threshold >= animToPct - 18) {
             // Detached jagged voxel motes hovering near eroded silhouette
@@ -446,9 +500,12 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
             dummy.rotation.set(tSec * 0.5 + v.phase, tSec * 0.4 + v.phase, v.phase);
             const sc = v.s * 0.72;
             dummy.scale.set(sc, sc, sc);
-            scratchColor.copy(workerColors[i]).lerp(charcoalColor, 0.35);
-            workerMesh.setColorAt(i, scratchColor);
-            workerColorDirty = true;
+            if (workerColorState[i] !== 2) {
+              scratchColor.copy(workerColors[i]).lerp(charcoalColor, 0.35);
+              workerMesh.setColorAt(i, scratchColor);
+              workerColorState[i] = 2;
+              workerColorDirty = true;
+            }
           } else {
             dummy.scale.set(0, 0, 0);
           }
@@ -467,6 +524,7 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
           dummy.scale.set(sc, sc, sc);
           scratchColor.copy(workerColors[i]).lerp(charcoalColor, Math.min(1, prog * 1.25));
           workerMesh.setColorAt(i, scratchColor);
+          workerColorState[i] = 3;
           workerColorDirty = true;
         }
         dummy.updateMatrix();
@@ -478,7 +536,7 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
       }
 
       // Update giant 3D XX% micro-voxels (magnetic left-to-right Bezier swirl formation)
-      if (percentMesh && digitVoxels.length > 0) {
+      if (percentMesh && digitVoxels.length > 0 && !hasPercentSettled) {
         const shouldUpdateColors = currentPercentProgress < 0.999 || !hasPercentColorSettled;
         const pWindow = 0.34;
         for (let i = 0; i < digitVoxels.length; i++) {
@@ -521,10 +579,13 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
           percentMesh.instanceColor.needsUpdate = true;
           if (currentPercentProgress >= 0.999) hasPercentColorSettled = true;
         }
+        if (currentPercentProgress >= 1) {
+          hasPercentSettled = true;
+        }
       }
 
       // Update scattered charcoal floor dust cubes raining down onto y = 0
-      if (dustMesh && dustVoxels.length > 0) {
+      if (dustMesh && dustVoxels.length > 0 && !hasDustSettled) {
         for (let i = 0; i < dustVoxels.length; i++) {
           const d = dustVoxels[i];
           const localRaw = (currentPercentProgress - d.order * 0.62) / 0.36;
@@ -542,6 +603,9 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
           dustMesh.setMatrixAt(i, dummy.matrix);
         }
         dustMesh.instanceMatrix.needsUpdate = true;
+        if (currentPercentProgress >= 1) {
+          hasDustSettled = true;
+        }
       }
 
       // Update subtle ambient drifting motes once settled
@@ -583,24 +647,47 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     const animate = (now: number) => {
       if (disposed) return;
       renderFrame(now);
-      if (!reduced && !document.hidden) {
+      if (!reduced && !document.hidden && isInView) {
         rafId = requestAnimationFrame(animate);
       } else {
         rafId = 0;
       }
     };
 
-    const onVisibilityChange = () => {
+    const resumeLoop = () => {
+      if (reduced || disposed || document.hidden || !isInView || rafId) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+
+    onVisibilityChange = () => {
       if (reduced || disposed) return;
       if (document.hidden) {
         cancelAnimationFrame(rafId);
         rafId = 0;
-      } else if (!rafId) {
-        lastTime = performance.now();
-        rafId = requestAnimationFrame(animate);
+      } else {
+        resumeLoop();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry || disposed) return;
+          isInView = entry.isIntersecting;
+          if (!isInView) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          } else {
+            resumeLoop();
+          }
+        },
+        { threshold: 0 }
+      );
+      io.observe(container);
+    }
 
     if (reduced) {
       renderFrame(performance.now());
@@ -609,31 +696,7 @@ export function VoxelWorker3D({ pct, job, replayKey = 0 }: VoxelWorker3DProps) {
     }
 
     return () => {
-      disposed = true;
-      triggerPctUpdateRef.current = null;
-      cancelAnimationFrame(rafId);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      ro?.disconnect();
-      container.removeEventListener('pointermove', onPointerMove);
-      container.removeEventListener('pointerleave', onPointerLeave);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
-      disposePercentMeshes();
-      dioramaMesh.dispose();
-      workerMesh.dispose();
-      ambientMesh.dispose();
-      boxGeo.dispose();
-      boxMat.dispose();
-      floorGeo.dispose();
-      floorMat.dispose();
-      hemi.dispose();
-      dirLight.shadow.dispose();
-      dirLight.dispose();
-      rimLight.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      teardown(false);
     };
   }, [job]);
 

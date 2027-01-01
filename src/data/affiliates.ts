@@ -133,6 +133,27 @@ export const HORIZON_2027_AFFILIATE_OFFER: AffiliateOffer = {
   highlights: GUIDE_CAP_2027_HIGHLIGHTS,
 };
 
+const OFFICE_AFFILIATE_SECTORS = new Set<SectorId>([
+  'tech-numerique',
+  'finance-assurance',
+  'juridique-admin-rh',
+  'marketing-com-media',
+  'enseignement-recherche',
+]);
+
+function getSectorTrainingOffer(job: JobEntry): AffiliateOffer {
+  const sectorCopy = SECTOR_TRAINING_COPY[job.sector];
+  const isPartnerSector = OFFICE_AFFILIATE_SECTORS.has(job.sector);
+  return {
+    id: `sector-training-${job.sector}`,
+    badge: isPartnerSector ? 'Partenaire · Outils IA' : 'Officiel · Formation',
+    title: sectorCopy.title,
+    description: sectorCopy.description,
+    ctaLabel: 'Découvrir',
+    url: AFFILIATE_URLS.bySector[job.sector],
+  };
+}
+
 function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): AffiliateOffer {
   if (
     job.sector === 'juridique-admin-rh' ||
@@ -190,8 +211,8 @@ function getTargetedWondershareOffer(job: JobEntry, shortTitle: string): Affilia
  */
 export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
   const shortTitle = job.title.split(' / ')[0];
-  const sectorCopy = SECTOR_TRAINING_COPY[job.sector];
   const isHighExposure = job.aiImpactShortTerm >= 45;
+  const isOfficeSector = OFFICE_AFFILIATE_SECTORS.has(job.sector);
 
   if (isHighExposure) {
     return [
@@ -206,26 +227,14 @@ export function getAffiliateOffersForJob(job: JobEntry): AffiliateOffer[] {
         featured: true,
         highlights: GUIDE_CAP_2027_HIGHLIGHTS,
       },
-      getTargetedWondershareOffer(job, shortTitle),
+      isOfficeSector
+        ? getTargetedWondershareOffer(job, shortTitle)
+        : getSectorTrainingOffer(job),
     ];
   }
 
   return [
-    {
-      id: `sector-training-${job.sector}`,
-      badge:
-        job.sector === 'tech-numerique' ||
-        job.sector === 'finance-assurance' ||
-        job.sector === 'juridique-admin-rh' ||
-        job.sector === 'marketing-com-media' ||
-        job.sector === 'enseignement-recherche'
-          ? 'Partenaire · Outils IA'
-          : 'Officiel · Formation',
-      title: sectorCopy.title,
-      description: sectorCopy.description,
-      ctaLabel: 'Découvrir',
-      url: AFFILIATE_URLS.bySector[job.sector],
-    },
+    getSectorTrainingOffer(job),
     {
       id: 'guide-cap-2027-safe',
       badge: 'Guide PDF · 20 pages · 9\u00A0€',

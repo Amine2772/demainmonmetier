@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FRANCE_BENCHMARKS, OFFICIAL_SOURCES, SECTORS } from '../data';
 import type { EducationLevel, JobEntry, SectorId } from '../types/job';
 import type { LegalTab } from './LegalModal';
+import { trackEvent } from '../utils/analytics';
 
 interface DatabaseExplorerProps {
   jobs: JobEntry[];
@@ -325,7 +326,7 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
           <span>
             <strong>{filteredJobs.length}</strong> métier{filteredJobs.length > 1 ? 's' : ''} affiché
             {filteredJobs.length > 1 ? 's' : ''}
-            {hasActiveFilters ? ` sur ${jobs.length}` : ''} · Cliquez sur une ligne pour ouvrir la
+            {hasActiveFilters ? ` sur ${jobs.length}` : ''} · Cliquez sur un métier pour ouvrir la
             fiche complète
           </span>
           {hasActiveFilters && (
@@ -436,6 +437,89 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
           </table>
         </div>
 
+        {/* Mobile Cards (<= 720px) */}
+        <div className="obs-mobile-cards" role="list" aria-label="Liste des métiers">
+          {displayedJobs.length === 0 ? (
+            <div className="obs-table-empty obs-mobile-cards__empty">
+              Aucun métier ne correspond à votre recherche. Essayez d&apos;élargir vos filtres.
+            </div>
+          ) : (
+            displayedJobs.map((job) => {
+              const shortLevel = getImpactLevel(job.aiImpactShortTerm);
+              const longLevel = getImpactLevel(job.aiImpactLongTerm);
+              const netMonthly = Math.round(job.salaryNetAnnual / 12);
+
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  role="listitem"
+                  className="obs-job-card"
+                  onClick={() => onSelectJob(job)}
+                >
+                  <div className="obs-job-card__head">
+                    <span className="obs-job-card__title">{job.title}</span>
+                    <span className="obs-job-card__meta">
+                      <span className="obs-table__rome">{job.romeCode}</span>
+                      <span>{sectorMap.get(job.sector) ?? job.sector}</span>
+                    </span>
+                  </div>
+
+                  <div className="obs-job-card__impacts">
+                    <div className="obs-job-card__impact-col">
+                      <div className="obs-job-card__impact-head">
+                        <span className="obs-job-card__impact-lbl">2026–2028</span>
+                        <span className={`obs-table__impact-val obs-meter-val--${shortLevel}`}>
+                          {job.aiImpactShortTerm}{'\u202F'}%
+                        </span>
+                      </div>
+                      <span className="obs-job-card__bar" aria-hidden="true">
+                        <span
+                          className={`obs-meter-fill obs-meter-fill--${shortLevel}`}
+                          style={{
+                            display: 'block',
+                            width: `${Math.max(4, Math.min(100, job.aiImpactShortTerm))}%`,
+                          }}
+                        />
+                      </span>
+                    </div>
+
+                    <div className="obs-job-card__impact-col">
+                      <div className="obs-job-card__impact-head">
+                        <span className="obs-job-card__impact-lbl">2030–2035</span>
+                        <span className={`obs-table__impact-val obs-meter-val--${longLevel}`}>
+                          {job.aiImpactLongTerm}{'\u202F'}%
+                        </span>
+                      </div>
+                      <span className="obs-job-card__bar" aria-hidden="true">
+                        <span
+                          className={`obs-meter-fill obs-meter-fill--${longLevel}`}
+                          style={{
+                            display: 'block',
+                            width: `${Math.max(4, Math.min(100, job.aiImpactLongTerm))}%`,
+                          }}
+                        />
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="obs-job-card__stats">
+                    <span className="obs-job-card__brut">
+                      {formatEuro(job.salaryBrutAnnual)} brut/an
+                    </span>
+                    <span className="obs-job-card__net">
+                      ≈ {formatEuro(netMonthly)} net/mois
+                    </span>
+                    <span className="obs-job-card__openings">
+                      {formatNumber(job.annualOpenings)} recrut./an
+                    </span>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
         {filteredJobs.length > visibleCount && (
           <div className="obs-explorer__more">
             <button
@@ -493,13 +577,14 @@ export function DatabaseExplorer({ jobs, onSelectJob, onOpenLegal }: DatabaseExp
               target="_blank"
               rel="noopener noreferrer"
               className="obs-kofi-banner__btn"
+              onClick={() => trackEvent('kofi_banner_clicked', { source: 'database_footer' })}
             >
               Offrir un café ☕
             </a>
           </div>
 
           <div className="obs-legal-footer">
-            <span className="obs-legal-footer__copy">© 2026 DemainMonMétier</span>
+            <span className="obs-legal-footer__copy">© 2027 DemainMonMétier</span>
             {onOpenLegal && (
               <nav className="obs-legal-footer__links" aria-label="Informations légales">
                 <button

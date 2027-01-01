@@ -759,12 +759,3 @@ export async function renderShareCardBlob(
     );
   });
 }
-
-export async function renderShareCardDataUrl(
-  job: JobEntry,
-  options: ShareCardOptions
-): Promise<string> {
-  await ensureFontsReady();
-  const canvas = drawShareCardToCanvas(job, options);
-  return canvas.toDataURL('image/png', 1);
-}

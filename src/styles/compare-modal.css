@@ -105,6 +105,9 @@
 
 /* Header */
 .cmp-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -208,7 +211,7 @@
 }
 
 .cmp-search__input::placeholder {
-  color: #71717a;
+  color: #52525b;
 }
 
 .cmp-search__input:focus {
@@ -778,6 +781,32 @@
   .cmp-primary-btn,
   .cmp-close-btn {
     transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .cmp-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cmp-search__clear {
+    min-width: 44px;
+    min-height: 44px;
+    right: 0;
+    background: transparent;
+  }
+
+  .cmp-segmented__btn,
+  .cmp-chip,
+  .cmp-primary-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 

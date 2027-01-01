@@ -409,7 +409,7 @@ export function AiQuizModal({
     setStep((prev) => Math.max(0, prev - 1));
   }, [phase, step, pendingOption]);
 
-  // Keyboard shortcuts: Escape closes modal; keys 1-4 pick options during questions
+  // Keyboard shortcuts: Escape closes modal; Tab traps focus; keys 1-4 pick options during questions
   useEffect(() => {
     if (!isOpen) return;
 
@@ -417,6 +417,37 @@ export function AiQuizModal({
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusable.length === 0) {
+          e.preventDefault();
+          modalRef.current.focus();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (active === first || active === modalRef.current || !modalRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (active === last || !modalRef.current.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
         return;
       }
 
@@ -524,7 +555,7 @@ export function AiQuizModal({
       registerTimer(() => {
         URL.revokeObjectURL(url);
         activeBlobUrlsRef.current.delete(url);
-      }, 1500);
+      }, 1000);
 
       trackEvent('quiz_card_downloaded', {
         horizon,
@@ -895,6 +926,7 @@ export function AiQuizModal({
                           <div className="qm-rec-metrics">
                             <span className="qm-rec-metric qm-rec-metric--salary">
                               {formatEuro(job.salaryBrutAnnual)} brut / an
+                              {` (≈\u00A0${formatEuro(job.salaryNetAnnual / 12)} net\u00A0/\u00A0mois)`}
                             </span>
                             {salaryDeltaAnnual > 0 && (
                               <span className="qm-rec-metric qm-rec-metric--delta">

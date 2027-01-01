@@ -147,7 +147,7 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
               id="hero-job-search"
               type="text"
               className="sticker-input"
-              placeholder="Ex : Développeur, Chauffeur, Infirmier..."
+              placeholder="Ex : Développeur, Infirmier…"
               value={query}
               autoComplete="off"
               spellCheck={false}
@@ -203,7 +203,7 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
                   <div className="autocomplete-item-stats">
                     <span className="autocomplete-salary">{formatEuroCompact(job.salaryBrutAnnual)} brut/an</span>
                     <span className={`autocomplete-risk ${riskTone(job.aiImpactShortTerm)}`}>
-                      {job.aiImpactShortTerm}% IA
+                      {job.aiImpactShortTerm}{'\u202F'}% IA
                     </span>
                   </div>
                 </li>
@@ -232,7 +232,7 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
                   style={{ animationDelay: `${0.4 + idx * 0.045}s` }}
                   onClick={() => onSelectJob(job)}
                 >
-                  {job.title}
+                  {job.title.split(' / ')[0]}
                 </button>
               ))}
             </div>
@@ -246,7 +246,7 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
                     style={{ animationDelay: `${0.62 + idx * 0.045}s` }}
                     onClick={() => onSelectJob(job)}
                   >
-                    {job.title}
+                    {job.title.split(' / ')[0]}
                   </button>
                 ))}
               </div>
@@ -271,14 +271,14 @@ export function HeroSearch({ jobs, onSelectJob, onOpenQuiz, onOpenDuel }: HeroSe
                   <span>
                     {duel.labelA}{' '}
                     <strong className={`hero-duel-chip__pct ${riskTone(jobA.aiImpactShortTerm)}`}>
-                      ({jobA.aiImpactShortTerm} %)
+                      ({jobA.aiImpactShortTerm}{'\u202F'}%)
                     </strong>
                   </span>
                   <span className="hero-duel-chip__vs" aria-hidden="true">vs</span>
                   <span>
                     {duel.labelB}{' '}
                     <strong className={`hero-duel-chip__pct ${riskTone(jobB.aiImpactShortTerm)}`}>
-                      ({jobB.aiImpactShortTerm} %)
+                      ({jobB.aiImpactShortTerm}{'\u202F'}%)
                     </strong>
                   </span>
                 </span>

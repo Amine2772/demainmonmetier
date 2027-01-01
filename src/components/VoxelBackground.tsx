@@ -562,12 +562,18 @@ export function VoxelBackground() {
     let rafId = 0;
     let isRunning = false;
     let lastTime = performance.now();
+    let cachedRect: DOMRect | null = null;
 
     let pointerX: number | null = null;
     let pointerY: number | null = null;
 
+    const updateRect = () => {
+      cachedRect = canvas.getBoundingClientRect();
+      return cachedRect;
+    };
+
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+      const rect = updateRect();
       width = rect.width;
       height = rect.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -675,7 +681,7 @@ export function VoxelBackground() {
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
+      const rect = cachedRect ?? updateRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
@@ -697,6 +703,10 @@ export function VoxelBackground() {
       }
     };
 
+    const handleScroll = () => {
+      cachedRect = null;
+    };
+
     const handleResize = () => {
       resize();
       renderFrame(0);
@@ -705,15 +715,21 @@ export function VoxelBackground() {
     resize();
     renderFrame(0);
 
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    ro?.observe(canvas);
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     document.documentElement.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize);
 
     return () => {
       cancelAnimationFrame(rafId);
       isRunning = false;
+      ro?.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
     };
   }, []);

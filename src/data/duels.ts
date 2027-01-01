@@ -38,6 +38,6 @@ export const FEATURED_DUELS: FeaturedDuel[] = [
     jobBId: 'veterinaire',
     labelA: 'Avocat',
     labelB: 'Vétérinaire',
-    tag: 'Bac+5 vs Bac+5',
+    tag: 'Professions libérales',
   },
 ];

@@ -153,10 +153,10 @@ export function CompareJobsModal({
 
   const shortcuts = useMemo(
     () =>
-      SHORTCUT_IDS.map((id) => jobsById.get(id)).filter(
-        (job): job is JobEntry => Boolean(job)
-      ),
-    [jobsById]
+      SHORTCUT_IDS.filter((id) => id !== baseJob.id)
+        .map((id) => jobsById.get(id))
+        .filter((job): job is JobEntry => Boolean(job)),
+    [jobsById, baseJob.id]
   );
 
   const recommendedJob = useMemo(
@@ -510,16 +510,14 @@ export function CompareJobsModal({
             <div className="cmp-shortcuts" role="group" aria-label="Raccourcis métiers">
               <span className="cmp-shortcuts__label">Raccourcis :</span>
               {shortcuts.map((job) => {
-                const isBase = job.id === baseJob.id;
                 const isActive = compareJob?.id === job.id;
                 return (
                   <button
                     key={job.id}
                     type="button"
-                    disabled={isBase}
                     className={`cmp-chip ${isActive ? 'cmp-chip--active' : ''}`}
                     onClick={() => handleSelectCompareJob(job)}
-                    title={isBase ? 'Métier déjà affiché en A' : job.title}
+                    title={job.title}
                   >
                     {shortJobTitle(job.title)}
                   </button>
@@ -578,12 +576,9 @@ export function CompareJobsModal({
                           : 'cmp-delta--neutral'
                     }`}
                   >
-                    {formatSignedPoints(shortDiff)}
-                    {shortDiff < 0
-                      ? ' (plus sûr)'
-                      : shortDiff > 0
-                        ? ' (plus exposé)'
-                        : ''}
+                    {shortDiff === 0
+                      ? 'Égalité (0\u202Fpt)'
+                      : `B : ${formatSignedPoints(shortDiff)}${shortDiff < 0 ? ' (plus sûr)' : ' (plus exposé)'}`}
                   </span>
                 </div>
 
@@ -655,12 +650,9 @@ export function CompareJobsModal({
                           : 'cmp-delta--neutral'
                     }`}
                   >
-                    {formatSignedPoints(longDiff)}
-                    {longDiff < 0
-                      ? ' (plus sûr)'
-                      : longDiff > 0
-                        ? ' (plus exposé)'
-                        : ''}
+                    {longDiff === 0
+                      ? 'Égalité (0\u202Fpt)'
+                      : `B : ${formatSignedPoints(longDiff)}${longDiff < 0 ? ' (plus sûr)' : ' (plus exposé)'}`}
                   </span>
                 </div>
 
@@ -732,7 +724,9 @@ export function CompareJobsModal({
                           : 'cmp-delta--neutral'
                     }`}
                   >
-                    {formatSignedEuroAnnual(salaryDiff)}
+                    {salaryDiff === 0
+                      ? 'Égalité (0\u202F€)'
+                      : `B : ${formatSignedEuroAnnual(salaryDiff)}`}
                   </span>
                 </div>
 
@@ -754,6 +748,9 @@ export function CompareJobsModal({
                         }}
                       />
                     </div>
+                    <div className="cmp-job-card__meta" style={{ marginTop: 4 }}>
+                      {`≈\u00A0${formatNumberThin(baseJob.salaryNetAnnual / 12)}\u202F€\u202F/\u202Fmois net`}
+                    </div>
                   </div>
 
                   <div className="cmp-bar-cell">
@@ -772,6 +769,9 @@ export function CompareJobsModal({
                           width: `${Math.max(6, Math.round((compareSalary / maxSalary) * 100))}%`,
                         }}
                       />
+                    </div>
+                    <div className="cmp-job-card__meta" style={{ marginTop: 4 }}>
+                      {`≈\u00A0${formatNumberThin(compareJob.salaryNetAnnual / 12)}\u202F€\u202F/\u202Fmois net`}
                     </div>
                   </div>
                 </div>

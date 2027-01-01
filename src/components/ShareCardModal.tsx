@@ -68,7 +68,8 @@ export function ShareCardModal({
   const previewObjectUrlRef = useRef<string | null>(null);
 
   const [format, setFormat] = useState<ShareCardFormat>('story');
-  const [horizon, setHorizon] = useState<ShareCardHorizon>(initialHorizon);
+  const [horizonOverride, setHorizonOverride] = useState<ShareCardHorizon | null>(null);
+  const horizon: ShareCardHorizon = horizonOverride ?? initialHorizon;
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -107,7 +108,6 @@ export function ShareCardModal({
     if (!dialog) return;
 
     if (isOpen) {
-      setHorizon(initialHorizon);
       setCopied(false);
       setFeedback(null);
       if (!dialog.open) {
@@ -117,13 +117,14 @@ export function ShareCardModal({
       if (dialog.open) {
         dialog.close();
       }
+      setHorizonOverride(null);
       revokePreviewUrl();
       cachedBlobRef.current = null;
       setPreviewUrl(null);
       setRenderError(null);
       setIsRendering(false);
     }
-  }, [isOpen, initialHorizon, revokePreviewUrl]);
+  }, [isOpen, revokePreviewUrl]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -331,7 +332,7 @@ export function ShareCardModal({
                     horizon === 'short' ? 'sc-segmented__btn--active' : ''
                   }`}
                   aria-pressed={horizon === 'short'}
-                  onClick={() => setHorizon('short')}
+                  onClick={() => setHorizonOverride('short')}
                 >
                   2027
                 </button>
@@ -341,7 +342,7 @@ export function ShareCardModal({
                     horizon === 'long' ? 'sc-segmented__btn--active' : ''
                   }`}
                   aria-pressed={horizon === 'long'}
-                  onClick={() => setHorizon('long')}
+                  onClick={() => setHorizonOverride('long')}
                 >
                   2035
                 </button>
