@@ -16,6 +16,12 @@ export default defineConfig({
           ) {
             return 'react-vendor';
           }
+          if (
+            id.includes('/src/data/jobs-part') ||
+            id.includes('\\src\\data\\jobs-part')
+          ) {
+            return 'jobs-data';
+          }
         },
       },
     },

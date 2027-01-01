@@ -29,7 +29,7 @@ const AiQuizModal = lazy(() =>
 const SITE_ORIGIN = 'https://demainmonmetier.vercel.app';
 const DEFAULT_DOCUMENT_TITLE = "L'IA va-t-elle prendre mon métier ? | DemainMonMétier";
 const DEFAULT_META_DESCRIPTION =
-  "Explorez l'impact de l'intelligence artificielle sur 195 métiers en France (horizon 2027 et 2035) avec les salaires officiels bruts et nets annuels.";
+  `Explorez l'impact de l'intelligence artificielle sur ${JOBS.length} métiers en France (horizon 2027 et 2035) avec les salaires officiels bruts et nets annuels.`;
 
 const NBSP = '\u00A0';
 

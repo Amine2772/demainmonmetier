@@ -1,9 +1,11 @@
 import type { JobEntry, SectorId } from '../types/job';
 import { JOBS_PART_1 } from './jobs-part1';
 import { JOBS_PART_2 } from './jobs-part2';
+import { JOBS_PART_3 } from './jobs-part3';
+import { JOBS_PART_4 } from './jobs-part4';
 import { FRANCE_BENCHMARKS, OFFICIAL_SOURCES, POPULAR_JOB_IDS, SECTORS } from './sources';
 
-export const JOBS: JobEntry[] = [...JOBS_PART_1, ...JOBS_PART_2];
+export const JOBS: JobEntry[] = [...JOBS_PART_1, ...JOBS_PART_2, ...JOBS_PART_3, ...JOBS_PART_4];
 
 export { SECTORS, OFFICIAL_SOURCES, FRANCE_BENCHMARKS, POPULAR_JOB_IDS };
 

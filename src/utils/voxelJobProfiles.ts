@@ -107,61 +107,61 @@ function matchArchetype(job: JobEntry): {
     return { archetype: 'electricien-btp', propVariant: 'electrical-panel' };
   }
   if (
-    /(plombier|chauffagiste|macon|charpentier|couvreur|mecanicien|menuisier|carreleur|peintre-batiment|serrurier|frigoriste|plaquiste|grutier|chef-de-chantier|conducteur-de-travaux|ingenieur-travaux-btp)/.test(
+    /(plombier|chauffagiste|macon|charpentier|couvreur|mecanicien|menuisier|carreleur|peintre-en-batiment|peintre-batiment|serrurier|frigoriste|plaquiste|platrier|tailleur-de-pierre|cordiste|vitrier|miroitier|bijoutier|joaillier|horloger|ferronnier|forgeron|tapissier|carrossier|grutier|chef-de-chantier|conducteur-de-travaux|ingenieur-travaux-btp)/.test(
       key
     )
   ) {
     return { archetype: 'electricien-btp', propVariant: 'toolbox-bench' };
   }
-  if (/(clerc|juriste|juridique|directeur-juridique|fiscaliste)/.test(key)) {
+  if (/(clerc|juriste|juridique|directeur-juridique|fiscaliste|dpo|greffier)/.test(key)) {
     return { archetype: 'juridique', propVariant: 'suit-legal' };
   }
   if (/(avocat|magistrat|notaire|juge|huissier)/.test(key)) {
     return { archetype: 'juridique', propVariant: 'lawyer-robe' };
   }
-  if (/(veterinaire|auxiliaire-veterinaire|toiletteur)/.test(key)) {
+  if (/(veterinaire|auxiliaire-veterinaire|toiletteur|soigneur-animalier)/.test(key)) {
     return { archetype: 'sante-medical', propVariant: 'vet-clinic' };
   }
   if (
-    /(infirmier|medecin|chirurgien|dentiste|pharmacien|kine|aide-soignant|sage-femme|ambulancier|manipulateur|anesthesiste|biologiste-medical|psychologue)/.test(
+    /(infirmier|ibode|medecin|chirurgien|dentiste|pharmacien|preparateur-en-pharmacie|kine|aide-soignant|sage-femme|ambulancier|manipulateur|anesthesiste|biologiste-medical|psychologue|psychiatre|pediatre|cardiologue|dermatologue|gynecologue|urgentiste|osteopathe|orthoptiste|dieteticien|brancardier)/.test(
       key
     )
   ) {
     return { archetype: 'sante-medical', propVariant: 'ecg-cart' };
   }
-  if (/(serveur|barman|sommelier|maitre-d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide)/.test(key)) {
+  if (/(serveur|barman|sommelier|maitre-d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide|concierge-hotel)/.test(key)) {
     return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
   }
-  if (/(cuisinier|cuisine|chef-cuisinier|chef de cuisine|second de cuisine|patissier|boulanger|boucher|charcutier|pizzaiolo)/.test(key)) {
+  if (/(cuisinier|cuisine|chef-cuisinier|chef de cuisine|second de cuisine|patissier|boulanger|boucher|charcutier|pizzaiolo|crepier|plongeur-restauration)/.test(key)) {
     return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };
   }
-  if (/(assistant-social|mediateur-social)/.test(key)) {
+  if (/(assistant-social|mediateur-social|maitre-chien|cynophile|surveillant-penitentiaire)/.test(key)) {
     return { archetype: 'commerce-services', propVariant: 'presentation-easel' };
   }
   if (
-    /(comptable|auditeur|controleur-gestion|banquier|finance|actuaire|tresorier|credit|patrimoine|assureur|commissaire-aux-comptes)/.test(
+    /(comptable|auditeur|controleur-gestion|banquier|finance|actuaire|tresorier|credit|patrimoine|assureur|commissaire-aux-comptes|trader|consultant-strategie|copropriete|promoteur-immobilier|back-office-banque|charge-affaires-entreprises|inspecteur-impots)/.test(
       key
     )
   ) {
     return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
   }
-  if (/(professeur|enseignant|instituteur|formateur|maitre|chercheur|educateur|bibliothecaire|directeur-etablissement-scolaire|guide-conferencier)/.test(key)) {
+  if (/(professeur|enseignant|instituteur|formateur|chercheur|educateur|bibliothecaire|directeur-etablissement-scolaire|guide-conferencier|atsem|aesh|maitre-nageur|moniteur-ski|moniteur-educateur|\bmaitre\b)/.test(key)) {
     return { archetype: 'enseignement', propVariant: 'chalkboard' };
   }
-  if (/(chauffeur|conducteur|livreur|pilote|logisticien|cariste|magasinier|marin|capitaine|chef-equipe-logistique)/.test(key)) {
+  if (/(chauffeur|conducteur|livreur|pilote|controleur-aerien|hotesse-air|officier-marine|marin-pecheur|docker|controleur-transports|logisticien|cariste|magasinier|\bmarin\b|capitaine|chef-equipe-logistique)/.test(key)) {
     return { archetype: 'transport-logistique', propVariant: 'pallet-boxes' };
   }
-  if (/(nucleaire|soudeur|maintenance|energie|industriel|technicien-usinage|operateur-production|ingenieur-hse|eolien|solaire)/.test(key)) {
+  if (/(nucleaire|soudeur|maintenance|energie|industriel|aerospatial|chimiste|robotique|automatisme|centrale-energie|controleur-technique-auto|technicien-usinage|operateur-production|ingenieur-hse|eolien|solaire)/.test(key)) {
     return { archetype: 'industrie-energie', propVariant: 'control-console' };
   }
-  if (/(agriculteur|paysagiste|forestier|environnement|fleuriste|viticulteur|jardinier|agronome|eleveur)/.test(key)) {
+  if (/(agriculteur|paysagiste|forestier|environnement|fleuriste|viticulteur|apiculteur|jardinier|agronome|eleveur)/.test(key)) {
     return { archetype: 'agriculture-env', propVariant: 'harvest-crate' };
   }
-  if (/(redacteur|copywriter)/.test(key)) {
+  if (/(redacteur|copywriter|createur-contenu|realisateur|cadreur|comedien|musicien|animateur-radio|styliste|designer-3d|consultant-seo|directeur-artistique)/.test(key)) {
     return { archetype: 'creatif-media', propVariant: 'studio-desk' };
   }
   if (
-    /(architecte-cloud|developpeur|data|cyber|devops|informatique|logiciel|web|cloud|reseau|systeme|\bia\b|machine-learning|produit|scrum|\bqa\b|chef-de-projet-technique)/.test(
+    /(architecte-cloud|developpeur|data-engineer|data-scientist|data-analyst|cyber|devops|informatique|logiciel|web|cloud|reseau|systeme|\bia\b|machine-learning|produit|scrum|game-designer|erp|\bqa\b|chef-de-projet-technique)/.test(
       key
     )
   ) {
