@@ -129,10 +129,21 @@ function matchArchetype(job: JobEntry): {
   ) {
     return { archetype: 'sante-medical', propVariant: 'ecg-cart' };
   }
-  if (/(serveur|barman|sommelier|maitre-d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide|concierge-hotel)/.test(key)) {
+  if (
+    /(serveur|barman|barista|sommelier|maitre-d|maitre d|hotelier|hotel|gouvernante|receptionniste|restauration-rapide|concierge-hotel|concierge d|majordome|bagagiste|valet de chambre|femme de chambre|garcon de cafe|employe d etage|employe de salle|chef de rang|hotesse d accueil)/.test(
+      key
+    )
+  ) {
     return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
   }
-  if (/(cuisinier|cuisine|chef-cuisinier|chef de cuisine|second de cuisine|patissier|boulanger|boucher|charcutier|pizzaiolo|crepier|plongeur-restauration)/.test(key)) {
+  if (
+    !/(cuisiniste|vendeur de cuisine|poseur de cuisine|installateur de cuisine|concepteur de cuisine|equipement de cuisine|materiel de cuisine|meuble de cuisine)/.test(
+      key
+    ) &&
+    /(cuisinier|chef-cuisinier|chef de cuisine|second de cuisine|chef de partie|commis de cuisine|aide de cuisine|aide-cuisine|employe de cuisine|production culinaire|patissier|boulanger|boucher|charcutier|pizzaiolo|crepier|traiteur|chocolatier|confiseur|glacier|rotisseur|plongeur-restauration|plongeur en restauration)/.test(
+      key
+    )
+  ) {
     return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };
   }
   if (/(assistant-social|mediateur-social|maitre-chien|cynophile|surveillant-penitentiaire)/.test(key)) {
@@ -175,7 +186,71 @@ function matchArchetype(job: JobEntry): {
     return { archetype: 'creatif-media', propVariant: 'studio-desk' };
   }
 
-  // Fallback cleanly by sector
+  // Fallback by official ROME 4.0 domain prefix (A–N) so all 1,900+ ROME fiches get a fitting archetype
+  // Note: 'chef-toque' (via propVariant: 'chef-stove') is strictly restricted to culinary ROME codes (G16, D1101–D1104).
+  const rome = (job.romeCode || '').toUpperCase();
+  const rome3 = rome.slice(0, 3);
+  const rome1 = rome.slice(0, 1);
+
+  if (rome3 === 'G16' || rome === 'D1101' || rome === 'D1102' || rome === 'D1103' || rome === 'D1104') {
+    return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };
+  }
+  if (rome3 === 'G15' || rome3 === 'G17' || rome3 === 'G18') {
+    return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
+  }
+  if (rome3 === 'A15') {
+    return { archetype: 'sante-medical', propVariant: 'vet-clinic' };
+  }
+  if (rome3 === 'K19') {
+    return { archetype: 'juridique', propVariant: 'suit-legal' };
+  }
+  if (rome3 === 'K21' || rome3 === 'K24') {
+    return { archetype: 'enseignement', propVariant: 'chalkboard' };
+  }
+  if (rome3 === 'K23') {
+    return { archetype: 'agriculture-env', propVariant: 'harvest-crate' };
+  }
+  if (rome3 === 'M18') {
+    return { archetype: 'dev-tech', propVariant: 'laptop-desk' };
+  }
+  if (rome3 === 'M12') {
+    return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
+  }
+  if (rome3 === 'M17') {
+    return { archetype: 'creatif-media', propVariant: 'studio-desk' };
+  }
+  if (rome3 === 'B11' || rome3 === 'B13' || rome3 === 'B14' || rome3 === 'B18') {
+    return { archetype: 'creatif-media', propVariant: 'studio-desk' };
+  }
+
+  switch (rome1) {
+    case 'A':
+      return { archetype: 'agriculture-env', propVariant: 'harvest-crate' };
+    case 'B':
+    case 'F':
+      return { archetype: 'electricien-btp', propVariant: 'toolbox-bench' };
+    case 'C':
+    case 'M':
+      return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
+    case 'D':
+    case 'G':
+    case 'K':
+      return { archetype: 'commerce-services', propVariant: 'presentation-easel' };
+    case 'E':
+    case 'L':
+      return { archetype: 'creatif-media', propVariant: 'studio-desk' };
+    case 'H':
+    case 'I':
+      return { archetype: 'industrie-energie', propVariant: 'control-console' };
+    case 'J':
+      return { archetype: 'sante-medical', propVariant: 'ecg-cart' };
+    case 'N':
+      return { archetype: 'transport-logistique', propVariant: 'pallet-boxes' };
+    default:
+      break;
+  }
+
+  // Fallback cleanly by sector (never assign chef-toque by sector fallback)
   switch (job.sector) {
     case 'btp-artisanat':
       return { archetype: 'electricien-btp', propVariant: 'toolbox-bench' };
@@ -188,7 +263,7 @@ function matchArchetype(job: JobEntry): {
     case 'juridique-admin-rh':
       return { archetype: 'comptable-finance', propVariant: 'spreadsheet-desk' };
     case 'hotellerie-restauration':
-      return { archetype: 'cuisine-resto', propVariant: 'chef-stove' };
+      return { archetype: 'cuisine-resto', propVariant: 'bistro-counter' };
     case 'marketing-com-media':
       return { archetype: 'creatif-media', propVariant: 'studio-desk' };
     case 'enseignement-recherche':
@@ -410,7 +485,10 @@ export function getVoxelJobProfile(job: JobEntry): VoxelJobProfile {
           hairStyle: 'short',
           hasGlasses: false,
         },
-        label: 'professionnel de la restauration en veste blanche, toque et tablier devant son fourneau',
+        label:
+          propVariant === 'chef-stove'
+            ? 'professionnel de la restauration en veste blanche, toque et tablier devant son fourneau'
+            : 'professionnel de l’hôtellerie et du service en salle derrière un comptoir',
       };
 
     case 'creatif-media':

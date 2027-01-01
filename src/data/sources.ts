@@ -18,13 +18,49 @@ export const SECTORS: SectorInfo[] = [
 
 export const OFFICIAL_SOURCES: OfficialSource[] = [
   {
+    id: 'rome-4-v463',
+    name: 'Référentiel Opérationnel des Métiers et des Emplois — ROME 4.0 (v463)',
+    institution: 'France Travail',
+    year: 2026,
+    description:
+      'Nomenclature officielle complète publiée en décembre 2026 : 1 923 codes ROME, 14 330 appellations métiers, 15 048 textes de définition et 18 601 passerelles de mobilité professionnelle.',
+    url: 'https://www.data.gouv.fr/fr/datasets/repertoire-operationnel-des-metiers-et-des-emplois-rome/',
+  },
+  {
     id: 'insee-bts-2025',
-    name: 'Base Tous Salariés — Salaires du secteur privé (EQTP)',
+    name: 'Base Tous Salariés (Melodi) — Salaires privé 2025 & fonction publique 2024',
     institution: 'INSEE',
     year: 2025,
     description:
-      'Référence officielle des salaires bruts et nets moyens et médians en équivalent temps plein (EQTP) dans le secteur privé en France.',
+      'Salaires nets mensuels moyens en EQTP et effectifs par PCS-ESE détaillée : 370 professions du secteur privé (millésime 2025) et 72 professions de la fonction publique (millésime 2024).',
     url: 'https://www.insee.fr/fr/statistiques/8275639',
+  },
+  {
+    id: 'insee-pcs-isco-matrix',
+    name: 'Matrice de passage probabiliste PCS 2020 ↔ ISCO-08 (CITP-08)',
+    institution: 'INSEE',
+    year: 2024,
+    description:
+      'Table officielle de correspondance probabiliste entre les professions françaises (311 codes PCS 2020) et la classification internationale ISCO-08 (393 codes à 4 chiffres, 1 785 croisements).',
+    url: 'https://www.insee.fr/fr/information/8292892',
+  },
+  {
+    id: 'oit-ilo-2025',
+    name: 'Generative AI and Jobs: A Refined Global Index (Working Paper 140)',
+    institution: 'OIT (ILO) — Gmyrek, Berg, Kamiński et al.',
+    year: 2025,
+    description:
+      'Indice empirique de référence mesurant l’exposition à l’IA générative sur 3 265 tâches réelles réparties dans 427 professions ISCO-08 à 4 chiffres (scores moyens, écarts-types et gradients 1 à 4).',
+    url: 'https://www.ilo.org/publications/generative-ai-and-jobs-refined-global-index-occupational-exposure',
+  },
+  {
+    id: 'france-travail-bmo-2026',
+    name: 'Enquête Besoins en Main-d’Œuvre (BMO 2026)',
+    institution: 'France Travail & CRÉDOC',
+    year: 2026,
+    description:
+      'Base open data nationale recensant 53 786 observations territoriales de projets de recrutement, tensions de main-d’œuvre (difficultés anticipées) et saisonnalité par métier FAP-2021.',
+    url: 'https://statistiques.francetravail.org/bmo',
   },
   {
     id: 'smic-2027',
@@ -37,21 +73,12 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
   },
   {
     id: 'dares-metiers-2030',
-    name: 'Les Métiers en 2030',
+    name: 'Les Métiers en 2030 & Nomenclature FAP-2021',
     institution: 'DARES & France Stratégie',
     year: 2022,
     description:
-      'Projections nationales de l’emploi et des besoins de recrutement annuels (760 000 postes/an en moyenne, dont 2/3 liés aux départs en retraite).',
+      'Projections nationales de l’emploi et des besoins de recrutement annuels (760 000 postes/an en moyenne) et nomenclature officielle des 341 familles professionnelles FAP-2021.',
     url: 'https://dares.travail-emploi.gouv.fr/publication/les-metiers-en-2030',
-  },
-  {
-    id: 'france-travail-bmo-2025',
-    name: 'Enquête Besoins en Main-d’Œuvre (BMO)',
-    institution: 'France Travail & CRÉDOC',
-    year: 2025,
-    description:
-      'Recensement annuel des projets de recrutement, tensions de main-d’œuvre et difficultés anticipées par métier et par bassin d’emploi.',
-    url: 'https://statistiques.francetravail.org/bmo',
   },
   {
     id: 'comite-ia-2024',
@@ -80,15 +107,6 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
       'Mesure du risque d’automatisation par profession : environ 27 à 30 % des emplois dans les pays de l’OCDE sont fortement exposés à l’IA.',
     url: 'https://www.oecd.org/en/topics/sub-issues/employment-outlook.html',
   },
-  {
-    id: 'oit-ilo-2025',
-    name: 'Generative AI and Jobs: Refined Global Index',
-    institution: 'OIT (ILO)',
-    year: 2025,
-    description:
-      'Analyse granulaire par tâches distinguant l’automatisation complète (5 à 10 % des emplois) de la transformation/augmentation par l’IA.',
-    url: 'https://www.ilo.org/research-and-publications',
-  },
 ];
 
 export const FRANCE_BENCHMARKS: FranceBenchmarks = {
@@ -109,7 +127,7 @@ export const FRANCE_BENCHMARKS: FranceBenchmarks = {
   highReplacementRiskIloPct: '5 à 10 %',
   franceHighExposureSharePct: 17.4,
   sourceSummary:
-    'Salaires EQTP secteur privé INSEE 2025, SMIC 2027 (en vigueur depuis déc. 2026, inchangé au 1er janv. 2027 : 12,51 €/h brut, 1 897,35 €/mois brut), besoins annuels DARES / France Stratégie « Les Métiers en 2030 », exposition IA FMI 2024 / OCDE / OIT 2025.',
+    'Référentiel France Travail ROME 4.0 (v463, déc. 2026 — 1 923 métiers), salaires EQTP INSEE Melodi 2025 (privé) & 2024 (public), SMIC 2027 (12,51 €/h brut), tensions BMO 2026, matrice INSEE PCS 2020 ↔ ISCO-08 et indice empirique OIT/ILO WP140 (2025, 3 265 tâches).',
 };
 
 export const POPULAR_JOB_IDS: string[] = [

@@ -3,13 +3,27 @@ import { JOBS_PART_1 } from './jobs-part1';
 import { JOBS_PART_2 } from './jobs-part2';
 import { JOBS_PART_3 } from './jobs-part3';
 import { JOBS_PART_4 } from './jobs-part4';
+import { OFFICIAL_DATASET_STATS, ROME_OFFICIAL_JOBS } from './jobs-rome-official';
+import { applyOfficialCalibration } from './official-calibration';
 import { FRANCE_BENCHMARKS, OFFICIAL_SOURCES, POPULAR_JOB_IDS, SECTORS } from './sources';
 
-export const JOBS: JobEntry[] = [...JOBS_PART_1, ...JOBS_PART_2, ...JOBS_PART_3, ...JOBS_PART_4];
+export const JOBS: JobEntry[] = [
+  ...JOBS_PART_1,
+  ...JOBS_PART_2,
+  ...JOBS_PART_3,
+  ...JOBS_PART_4,
+]
+  .map(applyOfficialCalibration)
+  .concat(ROME_OFFICIAL_JOBS);
 
-export { SECTORS, OFFICIAL_SOURCES, FRANCE_BENCHMARKS, POPULAR_JOB_IDS };
+export { SECTORS, OFFICIAL_SOURCES, FRANCE_BENCHMARKS, POPULAR_JOB_IDS, OFFICIAL_DATASET_STATS };
 
 const SECTOR_LABELS = new Map<SectorId, string>(SECTORS.map((s) => [s.id, s.label]));
+
+const POPULAR_ORDER = new Map<string, number>(POPULAR_JOB_IDS.map((id, i) => [id, i]));
+const POPULAR_JOBS: JobEntry[] = JOBS.filter((job) => POPULAR_ORDER.has(job.id)).sort(
+  (a, b) => (POPULAR_ORDER.get(a.id) ?? 99) - (POPULAR_ORDER.get(b.id) ?? 99)
+);
 
 function normalize(value: string): string {
   return value
@@ -21,53 +35,77 @@ function normalize(value: string): string {
     .trim();
 }
 
+interface SearchIndexEntry {
+  job: JobEntry;
+  normTitle: string;
+  normRome: string;
+  normIsco: string;
+  normPcs: string;
+  normSector: string;
+  normAliases: string[];
+  haystack: string;
+}
+
+const SEARCH_INDEX: SearchIndexEntry[] = JOBS.map((job) => {
+  const normTitle = normalize(job.title);
+  const normRome = normalize(job.romeCode);
+  const normIsco = job.iscoCode ? normalize(job.iscoCode) : '';
+  const normPcs = normalize(job.pcsCategory);
+  const normSector = normalize(SECTOR_LABELS.get(job.sector) ?? '');
+  const normAliases = job.aliases.map(normalize).filter(Boolean);
+  const haystack = `${normTitle} ${normAliases.join(' ')} ${normRome} ${normIsco} ${normSector} ${normPcs}`;
+  return {
+    job,
+    normTitle,
+    normRome,
+    normIsco,
+    normPcs,
+    normSector,
+    normAliases,
+    haystack,
+  };
+});
+
 export function searchJobs(query: string, limit = 7): JobEntry[] {
   const trimmed = normalize(query);
   if (!trimmed) {
-    const popularSet = new Map(POPULAR_JOB_IDS.map((id, i) => [id, i]));
-    return JOBS.filter((job) => popularSet.has(job.id))
-      .sort((a, b) => (popularSet.get(a.id) ?? 99) - (popularSet.get(b.id) ?? 99))
-      .slice(0, limit);
+    return POPULAR_JOBS.slice(0, limit);
   }
 
   const tokens = trimmed.split(' ').filter(Boolean);
   const scored: Array<{ job: JobEntry; score: number }> = [];
 
-  for (const job of JOBS) {
-    const normTitle = normalize(job.title);
-    const normRome = normalize(job.romeCode);
-    const normPcs = normalize(job.pcsCategory);
-    const normSector = normalize(SECTOR_LABELS.get(job.sector) ?? '');
-    const normAliases = job.aliases.map(normalize);
-
+  for (let i = 0; i < SEARCH_INDEX.length; i++) {
+    const entry = SEARCH_INDEX[i];
     let score = 0;
 
-    if (normTitle === trimmed) {
+    if (entry.normTitle === trimmed) {
       score = 1000;
-    } else if (normTitle.startsWith(trimmed)) {
+    } else if (entry.normTitle.startsWith(trimmed)) {
       score = 700;
-    } else if (normAliases.some((a) => a === trimmed)) {
+    } else if (entry.normAliases.some((a) => a === trimmed)) {
       score = 650;
-    } else if (normAliases.some((a) => a.startsWith(trimmed))) {
+    } else if (entry.normAliases.some((a) => a.startsWith(trimmed))) {
       score = 520;
-    } else if (normRome === trimmed || normRome.startsWith(trimmed)) {
+    } else if (entry.normRome === trimmed || entry.normRome.startsWith(trimmed)) {
       score = 500;
-    } else if (normTitle.includes(trimmed)) {
+    } else if (
+      entry.normIsco &&
+      (entry.normIsco === trimmed || entry.normIsco.startsWith(trimmed))
+    ) {
+      score = 490;
+    } else if (entry.normTitle.includes(trimmed)) {
       score = 400;
-    } else if (normAliases.some((a) => a.includes(trimmed))) {
+    } else if (entry.normAliases.some((a) => a.includes(trimmed))) {
       score = 320;
-    } else if (normSector.includes(trimmed) || normPcs.includes(trimmed)) {
+    } else if (entry.normSector.includes(trimmed) || entry.normPcs.includes(trimmed)) {
       score = 160;
-    } else {
-      const haystack = `${normTitle} ${normAliases.join(' ')} ${normRome} ${normSector} ${normPcs}`;
-      const matchedTokens = tokens.filter((token) => haystack.includes(token));
-      if (matchedTokens.length === tokens.length) {
-        score = 220 + matchedTokens.length * 15;
-      }
+    } else if (tokens.every((token) => entry.haystack.includes(token))) {
+      score = 220 + tokens.length * 15;
     }
 
     if (score > 0) {
-      scored.push({ job, score });
+      scored.push({ job: entry.job, score });
     }
   }
 

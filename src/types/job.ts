@@ -41,6 +41,39 @@ export interface JobEntry {
   humanStrengths: string[];
   saferTransitions: string[];
   sourceNote: string;
+  iscoCode?: string;
+  iloScore2025?: number; // 0.00..1.00 from Gmyrek et al. 2025 (OIT/ILO WP140)
+  iloGradient?: string; // e.g. 'Non exposé', 'Exposition minimale', 'Gradient 1'..'Gradient 4'
+  dataSourceLevel?: 'insee-oit-direct' | 'rome-oit-direct' | 'secteur-oit';
+  officialCodeCount?: number; // number of official ROME appellations indexed on this fiche
+}
+
+export interface JobOfficialCalibration {
+  iscoCode: string;
+  iloScore2025: number;
+  iloGradient: string;
+  aiImpactShortTerm: number;
+  aiImpactLongTerm: number;
+  impactType: ImpactType;
+  dataSourceLevel: 'insee-oit-direct' | 'rome-oit-direct' | 'secteur-oit';
+  officialCodeCount?: number;
+  bmoOpenings2026?: number;
+}
+
+export interface OfficialDatasetStats {
+  romeVersion: string;
+  romeTotalCodes: number;
+  flagshipCount: number;
+  romeAdditionalCount: number;
+  totalJobs: number;
+  totalOfficialAppellations: number;
+  indexedAppellations: number;
+  inseeDirectMatchPct: number;
+  iloDirectMatchPct: number;
+  iloOccupationsCount: number;
+  iloTasksCount: number;
+  bmoYear: number;
+  bmoTotalProjects: number;
 }
 
 export interface SectorInfo {

@@ -17,8 +17,16 @@ export default defineConfig({
             return 'react-vendor';
           }
           if (
+            id.includes('/src/data/jobs-rome-official') ||
+            id.includes('\\src\\data\\jobs-rome-official')
+          ) {
+            return 'jobs-rome';
+          }
+          if (
             id.includes('/src/data/jobs-part') ||
-            id.includes('\\src\\data\\jobs-part')
+            id.includes('\\src\\data\\jobs-part') ||
+            id.includes('/src/data/official-calibration') ||
+            id.includes('\\src\\data\\official-calibration')
           ) {
             return 'jobs-data';
           }

@@ -45,6 +45,12 @@ function normalize(str: string): string {
     .trim();
 }
 
+function getDataSourceLabel(level?: JobEntry['dataSourceLevel']): string {
+  if (level === 'insee-oit-direct') return 'INSEE + OIT direct';
+  if (level === 'rome-oit-direct') return 'ROME + OIT direct';
+  return 'OIT secteur';
+}
+
 function getOfferRel(url: string): string {
   if (/(gouv\.fr|francetravail\.fr|francecompetences\.fr)/i.test(url)) {
     return 'noopener noreferrer';
@@ -425,8 +431,8 @@ export function JobResultView({
 
           {/* Bottom-left official sources note */}
           <p className="obs-result-sources-note">
-            Sources officielles : INSEE Base Tous Salariés, DARES « Les Métiers en 2030 », France
-            Travail BMO, OCDE &amp; FMI.
+            Sources officielles : France Travail ROME 4.0 (v463), INSEE BTS 2025/2024, BMO 2026
+            &amp; OIT/ILO WP140 (2025).
           </p>
           <a
             href="https://ko-fi.com/demainmonmetier"
@@ -519,6 +525,36 @@ export function JobResultView({
               une probabilité de disparition du métier) · <strong>2026–2028</strong> : IA
               générative · <strong>2030–2035</strong> : agents &amp; robotique.
             </p>
+            <div
+              className="obs-traceability-strip"
+              role="group"
+              aria-label="Fiabilité et traçabilité officielle"
+            >
+              <span className="obs-trace-badge obs-trace-badge--code">
+                ROME {job.romeCode}
+              </span>
+              {job.iscoCode && (
+                <span className="obs-trace-badge obs-trace-badge--code">
+                  ISCO-08 {job.iscoCode}
+                </span>
+              )}
+              {typeof job.iloScore2025 === 'number' && (
+                <span className="obs-trace-badge obs-trace-badge--ilo">
+                  OIT/ILO 2025 : {job.iloScore2025.toFixed(2)}
+                  {job.iloGradient ? ` (${job.iloGradient})` : ''}
+                </span>
+              )}
+              <span
+                className={`obs-trace-badge obs-trace-badge--source ${
+                  job.dataSourceLevel === 'insee-oit-direct' ||
+                  job.dataSourceLevel === 'rome-oit-direct'
+                    ? 'obs-trace-badge--direct'
+                    : ''
+                }`}
+              >
+                {getDataSourceLabel(job.dataSourceLevel)}
+              </span>
+            </div>
           </div>
 
           {/* Compact 3-button action bar for Tablet & Mobile (<= 1080px) */}

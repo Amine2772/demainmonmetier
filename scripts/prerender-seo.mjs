@@ -104,6 +104,28 @@ function buildJsonLd(job, canonicalUrl) {
   const tasksRiskText = formatListSentence(job.tasksAtRisk);
   const strengthsText = formatListSentence(job.humanStrengths);
 
+  const identifiers = [
+    {
+      '@type': 'PropertyValue',
+      propertyID: 'ROME 4.0',
+      value: job.romeCode,
+    },
+  ];
+  if (job.iscoCode) {
+    identifiers.push({
+      '@type': 'PropertyValue',
+      propertyID: 'ISCO-08',
+      value: job.iscoCode,
+    });
+  }
+  if (typeof job.iloScore2025 === 'number') {
+    identifiers.push({
+      '@type': 'PropertyValue',
+      propertyID: 'OIT/ILO WP140 (2025)',
+      value: Number(job.iloScore2025.toFixed(2)),
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -113,6 +135,7 @@ function buildJsonLd(job, canonicalUrl) {
         description: job.summary,
         url: canonicalUrl,
         occupationalCategory: `ROME ${job.romeCode}`,
+        identifier: identifiers,
         occupationLocation: {
           '@type': 'Country',
           name: 'France',
@@ -182,7 +205,7 @@ function buildNoscriptHtml(job, sectorLabel) {
           <ul>
             <li>Secteur${NBSP}: ${escapeHtml(sectorLabel)}</li>
             <li>Code ROME${NBSP}: ${escapeHtml(job.romeCode)}</li>
-            <li>Exposition à l’IA (2026–2028)${NBSP}: ${job.aiImpactShortTerm}${NBSP}%</li>
+            ${job.iscoCode ? `<li>Code ISCO-08${NBSP}: ${escapeHtml(job.iscoCode)}</li>\n            ` : ''}${typeof job.iloScore2025 === 'number' ? `<li>Indice OIT/ILO 2025${NBSP}: ${job.iloScore2025.toFixed(2)}${job.iloGradient ? ` (${escapeHtml(job.iloGradient)})` : ''}</li>\n            ` : ''}<li>Exposition à l’IA (2026–2028)${NBSP}: ${job.aiImpactShortTerm}${NBSP}%</li>
             <li>Exposition à l’IA (2035)${NBSP}: ${job.aiImpactLongTerm}${NBSP}%</li>
             <li>Profil d’impact${NBSP}: ${escapeHtml(formatImpactType(job.impactType))}</li>
             <li>Salaire moyen officiel${NBSP}: ${escapeHtml(brut)} brut/an (${escapeHtml(net)} net/an)</li>
@@ -287,6 +310,7 @@ function buildSitemapXml(jobs) {
 }
 
 async function main() {
+  const startMs = Date.now();
   const [{ jobs, getSectorLabel }, template] = await Promise.all([
     loadJobsData(),
     readFile(path.join(DIST_DIR, 'index.html'), 'utf8'),
@@ -313,7 +337,8 @@ async function main() {
     writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8'),
   ]);
 
-  console.log(`[prerender-seo] ${jobs.length} pages métier générées dans dist/metier/*/index.html`);
+  const elapsedSec = ((Date.now() - startMs) / 1000).toFixed(2);
+  console.log(`[prerender-seo] ${jobs.length} pages métier générées dans dist/metier/*/index.html en ${elapsedSec}s`);
   console.log(`[prerender-seo] sitemap.xml mis à jour (${jobs.length + 1} URLs, lastmod ${LASTMOD})`);
 }
 

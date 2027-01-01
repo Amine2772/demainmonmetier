@@ -2214,6 +2214,74 @@
   font-weight: 700;
 }
 
+/* Official Traceability Badge Strip */
+.obs-traceability-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px auto 0;
+  max-width: 780px;
+}
+
+.obs-traceability-strip--modal {
+  justify-content: flex-start;
+  margin: 0 0 18px;
+  max-width: none;
+}
+
+.obs-trace-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FAF6EE;
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  color: #27272A;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.obs-trace-badge--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.01em;
+  background: #EFE6D5;
+  color: #18181B;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+.obs-trace-badge--ilo {
+  background: #EFF6FF;
+  color: #1E40AF;
+  border-color: #BFDBFE;
+}
+
+.obs-trace-badge--source {
+  background: #F5EFE3;
+  color: #52525B;
+  border-color: rgba(24, 24, 27, 0.14);
+}
+
+.obs-trace-badge--direct {
+  background: #ECFDF5;
+  color: #15803D;
+  border-color: #BBF7D0;
+}
+
+@media (max-width: 480px) {
+  .obs-trace-badge {
+    font-size: 0.69rem;
+    padding: 3px 8px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* 3-Column Bottom Breakdown */
 .obs-result-columns {
   display: grid;

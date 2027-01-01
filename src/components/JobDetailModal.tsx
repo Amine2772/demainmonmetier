@@ -55,6 +55,12 @@ function normalize(str: string): string {
     .trim();
 }
 
+function getDataSourceLabel(level?: JobEntry['dataSourceLevel']): string {
+  if (level === 'insee-oit-direct') return 'INSEE + OIT direct';
+  if (level === 'rome-oit-direct') return 'ROME + OIT direct';
+  return 'OIT secteur';
+}
+
 function getOfferRel(url: string): string {
   if (/(gouv\.fr|francetravail\.fr|francecompetences\.fr)/i.test(url)) {
     return 'noopener noreferrer';
@@ -241,6 +247,38 @@ export function JobDetailModal({
           <p className="obs-detail-summary obs-fade-up" style={{ animationDelay: '60ms' }}>
             {job.summary}
           </p>
+
+          <div
+            className="obs-traceability-strip obs-traceability-strip--modal obs-fade-up"
+            style={{ animationDelay: '80ms' }}
+            role="group"
+            aria-label="Fiabilité et traçabilité officielle"
+          >
+            <span className="obs-trace-badge obs-trace-badge--code">
+              ROME {job.romeCode}
+            </span>
+            {job.iscoCode && (
+              <span className="obs-trace-badge obs-trace-badge--code">
+                ISCO-08 {job.iscoCode}
+              </span>
+            )}
+            {typeof job.iloScore2025 === 'number' && (
+              <span className="obs-trace-badge obs-trace-badge--ilo">
+                OIT/ILO 2025 : {job.iloScore2025.toFixed(2)}
+                {job.iloGradient ? ` (${job.iloGradient})` : ''}
+              </span>
+            )}
+            <span
+              className={`obs-trace-badge obs-trace-badge--source ${
+                job.dataSourceLevel === 'insee-oit-direct' ||
+                job.dataSourceLevel === 'rome-oit-direct'
+                  ? 'obs-trace-badge--direct'
+                  : ''
+              }`}
+            >
+              {getDataSourceLabel(job.dataSourceLevel)}
+            </span>
+          </div>
 
           {/* Dual AI Impact Timeline */}
           <section
