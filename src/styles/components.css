@@ -1787,12 +1787,15 @@
 }
 
 .obs-result-hero-scene {
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  gap: 0;
-  min-height: 290px;
-  padding: 6px 0 4px;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  min-height: 350px;
+  padding: 4px 0 0;
 }
 
 .obs-result-worker-canvas {
@@ -1803,22 +1806,80 @@
 }
 
 .obs-result-worker-3d {
-  width: 400px;
-  height: 310px;
+  width: 100%;
+  max-width: 860px;
+  height: 350px;
   flex-shrink: 0;
   cursor: grab;
-  max-width: 100%;
 }
 
 .obs-voxel-skeleton {
-  width: 400px;
-  height: 310px;
+  width: 100%;
+  max-width: 860px;
+  height: 350px;
   flex-shrink: 0;
-  max-width: 100%;
   border-radius: 16px;
   background: linear-gradient(110deg, #EFE6D5 25%, #F6EFE2 50%, #EFE6D5 75%);
   background-size: 200% 100%;
   animation: obs-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.obs-replay-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  background: rgba(255, 253, 249, 0.86);
+  color: #3F3F46;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.68;
+  backdrop-filter: blur(6px);
+  transition: opacity 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.obs-replay-btn:hover,
+.obs-replay-btn:focus-visible {
+  opacity: 1;
+  background: #FFFFFF;
+  color: #18181B;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.obs-replay-btn:focus-visible {
+  box-shadow: 0 0 0 2px #1D4ED8;
+}
+
+@media (max-width: 900px) {
+  .obs-result-hero-scene {
+    min-height: 290px;
+  }
+  .obs-result-worker-3d,
+  .obs-voxel-skeleton {
+    height: 290px;
+  }
+}
+
+@media (max-width: 520px) {
+  .obs-result-hero-scene {
+    min-height: 230px;
+  }
+  .obs-result-worker-3d,
+  .obs-voxel-skeleton {
+    height: 230px;
+  }
+  .obs-replay-btn {
+    top: 2px;
+    right: 2px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+  }
 }
 
 @keyframes obs-skeleton-shimmer {

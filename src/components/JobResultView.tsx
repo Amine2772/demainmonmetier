@@ -52,148 +52,6 @@ function getOfferRel(url: string): string {
   return 'noopener noreferrer';
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function hashSeed(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-}
-
-/* 5x7 crisp pixel bitmap font for giant 3D voxel percentage */
-const PIXEL_DIGITS: Record<string, string[]> = {
-  '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
-  '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
-  '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
-  '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
-  '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
-  '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
-  '6': ['01110', '10000', '11110', '10001', '10001', '10001', '01110'],
-  '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
-  '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
-  '9': ['01110', '10001', '10001', '01111', '00001', '00010', '11100'],
-  '%': ['11001', '11010', '00100', '00100', '01011', '10011', '00000'],
-};
-
-function VoxelPercentCanvas({ value }: { value: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = 400;
-    const H = 225;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    canvas.style.width = '100%';
-    canvas.style.maxWidth = `${W}px`;
-    canvas.style.height = 'auto';
-
-    const reduced = prefersReducedMotion();
-    let rafId = 0;
-    const startTime = performance.now();
-
-    const render = (now: number) => {
-      const progress = reduced ? 1 : Math.min(1, (now - startTime) / 560);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(value * eased);
-      const text = `${current}%`;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-
-      const cell = text.length >= 4 ? 17 : 21;
-      const depth = Math.round(cell * 0.42);
-      const charGap = cell * 0.7;
-      const totalWidth = text.length * 5 * cell + (text.length - 1) * charGap;
-      const startX = (W - totalWidth) / 2;
-      const startY = 24;
-
-      // Ground cast shadow
-      ctx.save();
-      ctx.fillStyle = 'rgba(24, 24, 27, 0.1)';
-      ctx.beginPath();
-      ctx.moveTo(startX + 12, startY + 7 * cell + 8);
-      ctx.lineTo(startX + totalWidth + 24, startY + 7 * cell + 8);
-      ctx.lineTo(startX + totalWidth + 52, startY + 7 * cell - 10);
-      ctx.lineTo(startX + 36, startY + 7 * cell - 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // Render extruded 3D dark voxel blocks
-      let cursorX = startX;
-      for (const ch of text) {
-        const grid = PIXEL_DIGITS[ch] ?? PIXEL_DIGITS['0'];
-        for (let r = 0; r < grid.length; r++) {
-          for (let c = 0; c < grid[r].length; c++) {
-            if (grid[r][c] !== '1') continue;
-            const x = cursorX + c * cell;
-            const y = startY + r * cell;
-
-            ctx.fillStyle = '#0A0A0D';
-            ctx.beginPath();
-            ctx.moveTo(x + cell, y);
-            ctx.lineTo(x + cell + depth, y - depth * 0.45);
-            ctx.lineTo(x + cell + depth, y + cell - depth * 0.45);
-            ctx.lineTo(x + cell, y + cell);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#32323A';
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + depth, y - depth * 0.45);
-            ctx.lineTo(x + cell + depth, y - depth * 0.45);
-            ctx.lineTo(x + cell, y);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#1D1D22';
-            ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
-
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
-            ctx.fillRect(x + 1, y + 1, cell - 2, 2);
-          }
-        }
-        cursorX += 5 * cell + charGap;
-      }
-
-      // Scattered debris pixels resting on the floor
-      const floorY = startY + 7 * cell + 14;
-      for (let i = 0; i < 65; i++) {
-        const px = startX + hashSeed(i * 19 + value) * totalWidth;
-        const py = floorY + (hashSeed(i * 41 + value) - 0.5) * 14;
-        const sz = 2.5 + hashSeed(i * 7 + value) * 2.6;
-        ctx.fillStyle = i % 3 === 0 ? '#52525B' : '#27272A';
-        ctx.fillRect(px, py, sz, sz);
-      }
-
-      if (progress < 1) {
-        rafId = requestAnimationFrame(render);
-      }
-    };
-
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
-  }, [value]);
-
-  return (
-    <div className="obs-result-pct-wrap" aria-label={`${value} %`}>
-      <canvas ref={canvasRef} className="obs-result-pct-canvas" />
-      <span className="obs-sr-only">{value} %</span>
-    </div>
-  );
-}
-
 export function JobResultView({
   job,
   allJobs,
@@ -214,6 +72,7 @@ export function JobResultView({
   const [shareOpen, setShareOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [comparePreset, setComparePreset] = useState<JobEntry | null>(null);
+  const [replayKey, setReplayKey] = useState(0);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -222,6 +81,7 @@ export function JobResultView({
     setActiveIndex(-1);
     setHorizon('short');
     setShareOpen(false);
+    setReplayKey(0);
     if (initialCompareJob && initialCompareJob.id !== job.id) {
       setComparePreset(initialCompareJob);
       setCompareOpen(true);
@@ -545,12 +405,21 @@ export function JobResultView({
             </div>
           </div>
 
-          {/* Big Centerpiece: Real Three.js 3D MagicaVoxel Worker + Giant 3D Voxel % */}
+          {/* Big Centerpiece: Unified Three.js 3D MagicaVoxel Worker + Disintegration into Giant 3D % */}
           <div className="obs-result-hero-scene">
             <Suspense fallback={<div className="obs-voxel-skeleton" aria-hidden="true" />}>
-              <VoxelWorker3D pct={activePct} job={job} />
+              <VoxelWorker3D pct={activePct} job={job} replayKey={replayKey} />
             </Suspense>
-            <VoxelPercentCanvas value={activePct} />
+            <button
+              type="button"
+              className="obs-replay-btn"
+              onClick={() => setReplayKey((k) => k + 1)}
+              aria-label="Rejouer l'animation 3D"
+              title="Rejouer l'animation"
+            >
+              ↻ Rejouer
+            </button>
+            <span className="obs-sr-only">{activePct} %</span>
           </div>
 
           {/* Verdict Line */}
